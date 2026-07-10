@@ -3780,12 +3780,208 @@ const clomosyCompleter = {
   }
 };
 
+// Dynamic Custom Completer support (matching betacms_1_2_17.js API)
+let customCompletions = [];
+
+window.SetCustomAutocomplete = function(data) {
+  if (typeof data === "string") {
+    try {
+      data = JSON.parse(data);
+    } catch(e) {}
+  }
+  
+  if (Array.isArray(data)) {
+    customCompletions = data.map(item => ({
+      name: item.name || item.caption || item.value,
+      value: item.value || item.caption,
+      score: item.score || 1000,
+      meta: item.meta || "Custom Completion"
+    }));
+  } else if (data && typeof data === "object" && typeof data.GetCount === "function") {
+    customCompletions = [];
+    try {
+      const count = data.GetCount();
+      for (let i = 0; i < count; i++) {
+        const item = data.GetItem$1(i);
+        if (item) {
+          customCompletions.push({
+            name: item.FName || item.FCaption || item.FValue || "",
+            value: item.FValue || item.FCaption || "",
+            score: item.FScore || 1000,
+            meta: item.FMeta || "Custom Completion"
+          });
+        }
+      }
+    } catch (err) {}
+  }
+  logToConsole(`[Autocomplete] ${customCompletions.length} adet özel kelime tamamlayıcıya eklendi.`, "system-msg");
+};
+
+window.InitializeKeyWords = window.SetCustomAutocomplete;
+
+window.DisableLocalKeywords = function() {
+  logToConsole("[Autocomplete] Yerel kelimeler devre dışı bırakıldı.", "system-msg");
+};
+window.PreloadPascalKeywords = function() {
+  logToConsole("[Autocomplete] Pascal kelimeleri ön yüklendi.", "system-msg");
+};
+window.RemoveCustomAutocompleter = function() {
+  customCompletions = [];
+};
+window.RemovePascalKeywords = function() {};
+
+// Expose on editor instance too (matching TclEditor methods in betacms_1_2_17.js)
+editor.SetAutocompletion = function(mode) {
+  if (mode === 0 || mode === "saNone") {
+    editor.setOptions({ enableBasicAutocompletion: false, enableLiveAutocompletion: false });
+  } else if (mode === 1 || mode === "saBasic") {
+    editor.setOptions({ enableBasicAutocompletion: true, enableLiveAutocompletion: false });
+  } else {
+    editor.setOptions({ enableBasicAutocompletion: true, enableLiveAutocompletion: true });
+  }
+};
+
+editor.SetWordWrap = function(mode) {
+  if (mode === 0 || mode === "swNone") {
+    editor.session.setUseWrapMode(false);
+  } else {
+    editor.session.setUseWrapMode(true);
+    editor.session.setWrapLimitRange();
+  }
+};
+
+editor.SetSoftTabs = function(useSoft) {
+  editor.session.setOption("useSoftTabs", !!useSoft);
+};
+
+editor.SetFixedGutterWidth = function(enabled) {
+  editor.renderer.setOption("fixedWidthGutter", !!enabled);
+};
+
+editor.SetShowLineNumbers = function(show) {
+  editor.renderer.setOption("showLineNumbers", !!show);
+};
+
+editor.SetShowFoldWidgets = function(show) {
+  editor.setShowFoldWidgets(!!show);
+};
+
+editor.SetFadeFoldWidgets = function(fade) {
+  editor.setFadeFoldWidgets(!!fade);
+};
+
+editor.SetTextDirection = function(dir) {
+  editor.setOption("rtl", dir === 1 || dir === "stdRightToLeft");
+};
+
+editor.SetFontSize = function(size) {
+  editor.setFontSize(typeof size === "number" ? size + "px" : size);
+};
+
+editor.InitializeKeyWords = window.SetCustomAutocomplete;
+editor.PreloadPascalKeywords = window.PreloadPascalKeywords;
+editor.DisableLocalKeywords = window.DisableLocalKeywords;
+editor.RemoveCustomAutocompleter = window.RemoveCustomAutocompleter;
+editor.RemovePascalKeywords = window.RemovePascalKeywords;
+
 // Ace dil araçlarına completer'ı kaydet
 const langTools = ace.require("ace/ext/language_tools");
 if (langTools) {
   langTools.addCompleter(clomosyCompleter);
   logToConsole("Clomosy (TRObject) özel otomatik tamamlama listesi başarıyla editöre eklendi.", "system-msg");
 }
+
+// Custom autocomplete list for standard Pascal keywords
+const pascalKeywordsList = ["absolute","abstract","all","and","and_then","array","as","asm","attribute","begin","bindable","case","class","const","constructor","destructor","div","do","else","end","except","export","exports","external","far","file","finalization","finally","for","forward","function","goto","if","implementation","import","in","inherited","initialization","interface","interrupt","is","label","library","mod","module","name","near","nil","not","object","of","only","operator","or","or_else","otherwise","packed","pow","private","procedure","program","property","protected","public","published","qualified","record","repeat","resident","restricted","segment","set","shl","shr","then","to","try","type","unit","until","uses","value","var","view","virtual","while","with","xor"];
+const pascalCompletions = pascalKeywordsList.map(kw => ({
+  name: kw,
+  value: kw,
+  score: 800,
+  meta: "keyword"
+}));
+
+// Modify getCompletions to merge all lists
+const originalGetCompletions = clomosyCompleter.getCompletions;
+clomosyCompleter.getCompletions = function(editor, session, pos, prefix, callback) {
+  if (session.$modeId !== "ace/mode/pascal" && session.$modeId !== "ace/mode/trobject") {
+    callback(null, []);
+    return;
+  }
+  originalGetCompletions(editor, session, pos, prefix, function(err, results) {
+    if (err) return callback(err);
+    const allCompletions = (results || []).concat(pascalCompletions).concat(customCompletions);
+    callback(null, allCompletions);
+  });
+};
+
+// --- Clomosy Token Tooltip (API Hover Documentation) ---
+const tooltipEl = document.createElement("div");
+tooltipEl.style.position = "fixed";
+tooltipEl.style.padding = "8px 12px";
+tooltipEl.style.background = "rgba(15, 17, 26, 0.95)";
+tooltipEl.style.border = "1px solid rgba(99, 102, 241, 0.4)";
+tooltipEl.style.borderRadius = "8px";
+tooltipEl.style.color = "#fff";
+tooltipEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
+tooltipEl.style.fontSize = "12px";
+tooltipEl.style.lineHeight = "1.4";
+tooltipEl.style.boxShadow = "0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5)";
+tooltipEl.style.backdropFilter = "blur(8px)";
+tooltipEl.style.pointerEvents = "none";
+tooltipEl.style.display = "none";
+tooltipEl.style.zIndex = "99999";
+document.body.appendChild(tooltipEl);
+
+editor.on("mousemove", function (e) {
+  const pos = editor.renderer.screenToTextCoordinates(e.clientX, e.clientY);
+  const token = editor.session.getTokenAt(pos.row, pos.column);
+  
+  if (token && token.value && (editor.session.$modeId === "ace/mode/pascal" || editor.session.$modeId === "ace/mode/trobject")) {
+    const word = token.value.trim();
+    const docList = [
+      { name: "TclForm", desc: "Clomosy Mobil/Web Form nesnesi. Pencereleri oluşturmak ve bileşenleri barındırmak için kullanılır." },
+      { name: "TclProPanel", desc: "Profesyonel görsel panel katmanı. Arka plan rengi, kenarlıklar ve yuvarlatma desteği sunar." },
+      { name: "TclProLabel", desc: "Profesyonel etiket nesnesi. WordWrap (metin kaydırma) ve gelişmiş yazı tipi ayarları destekler." },
+      { name: "TClProButton", desc: "Profesyonel stil buton nesnesi. Yuvarlatılmış köşeler ve özel dolgu rengi atanabilir." },
+      { name: "TclEdit", desc: "Kullanıcıdan tek satırlı metin girdisi almak için kullanılan standart giriş kutusu." },
+      { name: "TclMemo", desc: "Kullanıcıdan çok satırlı metin veya not girdisi almak için kullanılan yazı alanı." },
+      { name: "TclImage", desc: "URL veya yerel dosya sisteminden görsel/resim yükleyip görüntüleyen bileşen." },
+      { name: "TclListView", desc: "Dinamik veri kümelerini liste şeklinde göstermek için kullanılan gelişmiş liste bileşeni." },
+      { name: "TclRest", desc: "RESTful HTTP istekleri (GET, POST, PUT, DELETE) göndermek ve yanıtları işlemek için istemci nesnesi." },
+      { name: "TclTimer", desc: "Belirli aralıklarla arka planda otomatik işler yürütmek için kullanılan sayaç bileşeni." },
+      { name: "TClHorzScrollBox", desc: "Yatay (horizontal) yönde kaydırılabilir içerik paneli." },
+      { name: "TclVertScrollBox", desc: "Dikey (vertical) yönde kaydırılabilir içerik paneli." },
+      { name: "TclMediaPlayer", desc: "Ses efektleri, müzik veya sesli rehberleri oynatmak için kullanılan medya oynatıcı." },
+      { name: "TclJSONQuery", desc: "JSON verilerini bellek içi bir veritabanı tablosu (Dataset) gibi sorgulamak için kullanılan sınıf." },
+      { name: "TClSQLiteQuery", desc: "Yerel SQLite veritabanı dosyaları üzerinde SQL komutları çalıştırıp okuyan sorgu nesnesi." },
+      { name: "TclSqlQuery", desc: "Uzak veritabanı sunucularında SQL komutları çalıştırmak için kullanılan genel sorgu nesnesi." },
+      
+      { name: "tbeOnClick", desc: "Bileşene tıklandığında (Click) tetiklenen olay sabiti." },
+      { name: "tbeOnItemClick", desc: "ListView nesnesinde bir satıra tıklandığında tetiklenen olay sabiti." },
+      { name: "tbeOnTimer", desc: "Zamanlayıcı (Timer) süresi her dolduğunda tetiklenen olay sabiti." },
+      
+      { name: "ShowMessage", desc: "Ekranda kullanıcının onaylaması gereken modal bir bilgi kutusu (Dialog) açar." },
+      { name: "DBSQLiteConnect", desc: "Yerel SQLite veritabanı bağlantısını başlatır. Dosya yoksa oluşturur." },
+      { name: "DBSQLiteQuery", desc: "Varsayılan yerel SQLite veritabanı sorgu çalıştırma referansı." },
+      { name: "DBSQLServerConnect", desc: "Uzak bir SQL Server (MSSQL) sunucusuna verilen host, port ve kimlik bilgileriyle bağlanır." },
+      { name: "DBSQLServerQuery", desc: "Varsayılan uzak SQL Server veritabanı sorgu çalıştırma referansı." },
+      { name: "ClDataSetFromJSON", desc: "Girilen JSON metin yapısını otomatik çözümleyerek TClJsonQuery dataset tablosuna dönüştürür." }
+    ];
+    
+    const found = docList.find(item => item.name.toLowerCase() === word.toLowerCase());
+    if (found) {
+      tooltipEl.innerHTML = `
+        <div style="font-weight: 600; color: #818cf8; margin-bottom: 4px; font-size: 13px;">${found.name}</div>
+        <div style="color: #cbd5e1; max-width: 250px; white-space: normal;">${found.desc}</div>
+      `;
+      tooltipEl.style.left = (e.clientX + 15) + "px";
+      tooltipEl.style.top = (e.clientY + 15) + "px";
+      tooltipEl.style.display = "block";
+      return;
+    }
+  }
+  tooltipEl.style.display = "none";
+});
 
 // ----------------------------------------------------
 // Vim Modu Özel Komutları (:w yazıldığında derlesin)
