@@ -264,6 +264,189 @@ const filesState = {
 };
 let currentActiveFile = null; // Başlangıçta hiçbir dosya açık değil
 
+// --- Otomatik Kaydetme ve Geri Yükleme Sistemi (Session Persistence) ---
+function saveEditorSessionState() {
+  const openTabs = [];
+  document.querySelectorAll(".file-tabs .tab[data-file]").forEach(tab => {
+    if (tab.style.display === "flex") {
+      openTabs.push(tab.getAttribute("data-file"));
+    }
+  });
+
+  const sessionData = {
+    filesState: filesState,
+    currentActiveFile: currentActiveFile,
+    openTabs: openTabs,
+    settings: {
+      theme: document.getElementById("theme-select") ? document.getElementById("theme-select").value : "dracula",
+      interfaceTheme: document.getElementById("toggle-interface-theme") ? document.getElementById("toggle-interface-theme").checked : false,
+      keybindings: document.getElementById("keybindings-select") ? document.getElementById("keybindings-select").value : "default",
+      tabSize: document.getElementById("tab-size-select") ? document.getElementById("tab-size-select").value : "2",
+      fontSize: document.getElementById("font-size-slider") ? document.getElementById("font-size-slider").value : "14",
+      lineHeight: document.getElementById("line-height-slider") ? document.getElementById("line-height-slider").value : "1.5",
+      gutter: document.getElementById("toggle-gutter") ? document.getElementById("toggle-gutter").checked : true,
+      wrap: document.getElementById("toggle-wrap") ? document.getElementById("toggle-wrap").checked : false,
+      margin: document.getElementById("toggle-margin") ? document.getElementById("toggle-margin").checked : true,
+      readonly: document.getElementById("toggle-readonly") ? document.getElementById("toggle-readonly").checked : false,
+      activeLine: document.getElementById("toggle-active-line") ? document.getElementById("toggle-active-line").checked : true,
+      autocomplete: document.getElementById("toggle-autocomplete") ? document.getElementById("toggle-autocomplete").checked : true,
+      scrollPastEnd: document.getElementById("toggle-scroll-past-end") ? document.getElementById("toggle-scroll-past-end").checked : true,
+      autorun: document.getElementById("toggle-autorun") ? document.getElementById("toggle-autorun").checked : true
+    }
+  };
+  localStorage.setItem("clomosy_ide_session", JSON.stringify(sessionData));
+}
+
+function loadEditorSessionState() {
+  const rawData = localStorage.getItem("clomosy_ide_session");
+  if (!rawData) return false;
+  
+  try {
+    const sessionData = JSON.parse(rawData);
+    if (!sessionData || !sessionData.filesState) return false;
+    
+    // 1. Dosya içeriklerini geri yükle
+    for (const key in sessionData.filesState) {
+      if (sessionData.filesState.hasOwnProperty(key)) {
+        filesState[key] = sessionData.filesState[key];
+      }
+    }
+    
+    // 2. Sekme görünürlüklerini geri yükle
+    document.querySelectorAll(".file-tabs .tab[data-file]").forEach(tab => {
+      const fileKey = tab.getAttribute("data-file");
+      if (sessionData.openTabs && sessionData.openTabs.includes(fileKey)) {
+        tab.style.display = "flex";
+      } else {
+        tab.style.display = "none";
+      }
+    });
+    
+    // 3. Ayarları uygula
+    const settings = sessionData.settings;
+    if (settings) {
+      const themeSelect = document.getElementById("theme-select");
+      if (themeSelect) {
+        themeSelect.value = settings.theme;
+        editor.setTheme("ace/theme/" + settings.theme);
+      }
+      
+      const interfaceThemeCheckbox = document.getElementById("toggle-interface-theme");
+      if (interfaceThemeCheckbox) {
+        interfaceThemeCheckbox.checked = settings.interfaceTheme;
+        if (settings.interfaceTheme) {
+          document.documentElement.setAttribute("data-theme", "light");
+          localStorage.setItem("theme", "light");
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          localStorage.setItem("theme", "dark");
+        }
+      }
+      
+      const keybindingsSelect = document.getElementById("keybindings-select");
+      if (keybindingsSelect) {
+        keybindingsSelect.value = settings.keybindings;
+        if (settings.keybindings === "vim") {
+          editor.setKeyboardHandler("ace/keyboard/vim");
+        } else if (settings.keybindings === "emacs") {
+          editor.setKeyboardHandler("ace/keyboard/emacs");
+        } else {
+          editor.setKeyboardHandler(null);
+        }
+      }
+      
+      const tabSizeSelect = document.getElementById("tab-size-select");
+      if (tabSizeSelect) {
+        tabSizeSelect.value = settings.tabSize;
+        editor.session.setTabSize(parseInt(settings.tabSize));
+      }
+      
+      const fontSizeVal = document.getElementById("font-size-val");
+      const fontSizeSlider = document.getElementById("font-size-slider");
+      if (fontSizeSlider) {
+        fontSizeSlider.value = settings.fontSize;
+        editor.setFontSize(settings.fontSize + "px");
+        if (fontSizeVal) fontSizeVal.innerText = settings.fontSize + "px";
+      }
+      
+      const lineHeightVal = document.getElementById("line-height-val");
+      const lineHeightSlider = document.getElementById("line-height-slider");
+      if (lineHeightSlider) {
+        lineHeightSlider.value = settings.lineHeight;
+        document.getElementById("editor-container").style.lineHeight = settings.lineHeight;
+        if (lineHeightVal) lineHeightVal.innerText = settings.lineHeight;
+        editor.renderer.updateFull();
+      }
+      
+      const gutterToggle = document.getElementById("toggle-gutter");
+      if (gutterToggle) {
+        gutterToggle.checked = settings.gutter;
+        editor.renderer.setShowGutter(settings.gutter);
+      }
+      
+      const wrapToggle = document.getElementById("toggle-wrap");
+      if (wrapToggle) {
+        wrapToggle.checked = settings.wrap;
+        editor.session.setUseWrapMode(settings.wrap);
+      }
+      
+      const marginToggle = document.getElementById("toggle-margin");
+      if (marginToggle) {
+        marginToggle.checked = settings.margin;
+        editor.setShowPrintMargin(settings.margin);
+      }
+      
+      const readonlyToggle = document.getElementById("toggle-readonly");
+      if (readonlyToggle) {
+        readonlyToggle.checked = settings.readonly;
+        editor.setReadOnly(settings.readonly);
+      }
+      
+      const activeLineToggle = document.getElementById("toggle-active-line");
+      if (activeLineToggle) {
+        activeLineToggle.checked = settings.activeLine;
+        editor.setHighlightActiveLine(settings.activeLine);
+      }
+      
+      const autocompleteToggle = document.getElementById("toggle-autocomplete");
+      if (autocompleteToggle) {
+        autocompleteToggle.checked = settings.autocomplete;
+        editor.setOptions({
+          enableBasicAutocompletion: settings.autocomplete,
+          enableLiveAutocompletion: settings.autocomplete
+        });
+      }
+      
+      const scrollPastEndToggle = document.getElementById("toggle-scroll-past-end");
+      if (scrollPastEndToggle) {
+        scrollPastEndToggle.checked = settings.scrollPastEnd;
+        editor.setOption("scrollPastEnd", settings.scrollPastEnd);
+      }
+      
+      const autorunToggle = document.getElementById("toggle-autorun");
+      if (autorunToggle) {
+        autorunToggle.checked = settings.autorun;
+      }
+    }
+    
+    // 4. Aktif dosyaya geçiş yap
+    if (sessionData.currentActiveFile) {
+      if (sessionData.openTabs && sessionData.openTabs.includes(sessionData.currentActiveFile)) {
+        switchFileTab(sessionData.currentActiveFile);
+      } else {
+        showWelcomeScreen();
+      }
+    } else {
+      showWelcomeScreen();
+    }
+    
+    return true;
+  } catch(e) {
+    console.error("Session load error:", e);
+    return false;
+  }
+}
+
 // Editörün başlangıç değerini boş geçelim (Hafıza state'ine göre yüklenecek)
 editor.setValue("", -1);
 
@@ -272,6 +455,7 @@ let autoRunTimeout;
 editor.on("change", function () {
   if (currentActiveFile) {
     filesState[currentActiveFile] = editor.getValue();
+    saveEditorSessionState(); // Düzenlemeleri tarayıcı hafızasına kaydet
 
     // Otomatik Çalıştır (Auto-Run) kontrolü (600ms gecikmeli)
     const autoRunToggle = document.getElementById("toggle-autorun");
@@ -497,6 +681,7 @@ function switchFileTab(fileKey) {
   });
 
   logToConsole(`Dosya açıldı/değiştirildi: ${filename} (Mod: ace/mode/${mode})`, "api-call");
+  saveEditorSessionState(); // Oturum durumunu tarayıcı hafızasına kaydet
 }
 
 // Klavye Düzeni (Vim / Emacs / Default)
@@ -909,6 +1094,7 @@ function bindTabCloseEvents() {
             showWelcomeScreen();
           }
         }
+        saveEditorSessionState(); // Sekme kapatıldığında oturumu kaydet
       }
     };
   });
@@ -6430,4 +6616,33 @@ renderDocs();
     }, 500); // Kullanıcı yazmayı bıraktıktan 500ms sonra çalıştır (debounce)
   });
 })();
-  
+
+// --- Oturum Değişikliklerini Dinleyen ve Yükleyen Hooklar ---
+const settingsInputIds = [
+  "theme-select", "toggle-interface-theme", "keybindings-select", "tab-size-select",
+  "font-size-slider", "line-height-slider", "toggle-gutter", "toggle-wrap",
+  "toggle-margin", "toggle-readonly", "toggle-active-line", "toggle-autocomplete",
+  "toggle-scroll-past-end", "toggle-autorun"
+];
+settingsInputIds.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener("change", saveEditorSessionState);
+    if (el.type === "range" || el.tagName === "INPUT") {
+      el.addEventListener("input", saveEditorSessionState);
+    }
+  }
+});
+
+// Sayfa ilk yüklendiğinde hafızayı geri yükle
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!loadEditorSessionState()) {
+      showWelcomeScreen();
+    }
+  });
+} else {
+  if (!loadEditorSessionState()) {
+    showWelcomeScreen();
+  }
+}
