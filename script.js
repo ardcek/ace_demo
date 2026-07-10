@@ -3878,6 +3878,67 @@ editor.SetFontSize = function(size) {
   editor.setFontSize(typeof size === "number" ? size + "px" : size);
 };
 
+editor.GetCaretPosition = function() {
+  const pos = editor.getCursorPosition();
+  return {
+    x: pos.column,
+    y: pos.row,
+    $assign: function(other) {
+      this.x = other.x;
+      this.y = other.y;
+      return this;
+    }
+  };
+};
+
+editor.SetCaretPosition = function(pt) {
+  if (pt) {
+    editor.selection.moveTo(pt.y, pt.x);
+  }
+};
+
+editor.GetText = function(t, e) {
+  if (t && typeof t.set === "function") {
+    t.set(editor.getValue());
+  }
+  return editor.getValue();
+};
+
+editor.SetText = function(val) {
+  editor.setValue(val || "", -1);
+};
+
+editor.GetLines = function() {
+  const lines = editor.session.getDocument().getAllLines();
+  return {
+    lines: lines,
+    GetCount: function() { return this.lines.length; },
+    GetItem$1: function(i) { return this.lines[i] || ""; },
+    Assign: function(other) {
+      if (other && typeof other.GetCount === "function") {
+        const count = other.GetCount();
+        this.lines = [];
+        for (let i = 0; i < count; i++) {
+          this.lines.push(other.GetItem$1(i));
+        }
+      }
+    }
+  };
+};
+
+editor.SetLines = function(linesList) {
+  if (linesList && typeof linesList.GetCount === "function") {
+    const count = linesList.GetCount();
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      arr.push(linesList.GetItem$1(i));
+    }
+    editor.setValue(arr.join("\n"), -1);
+  } else if (Array.isArray(linesList)) {
+    editor.setValue(linesList.join("\n"), -1);
+  }
+};
+
 editor.InitializeKeyWords = window.SetCustomAutocomplete;
 editor.PreloadPascalKeywords = window.PreloadPascalKeywords;
 editor.DisableLocalKeywords = window.DisableLocalKeywords;
