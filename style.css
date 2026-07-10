@@ -882,7 +882,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 /* Hoş Geldiniz Ekranı Stilleri */
 .welcome-screen {
   background: #0f111a;
-  display: flex !important;
+  display: none !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
@@ -892,6 +892,10 @@ input[type="range"]::-webkit-slider-thumb:hover {
   box-sizing: border-box !important;
   z-index: 10;
   position: relative;
+}
+
+.welcome-screen.active {
+  display: flex !important;
 }
 
 .tab-content:not(.active) {

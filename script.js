@@ -1862,10 +1862,7 @@ function runLiveCode() {
                 if (this.type === "list") {
                   const item = document.createElement("div");
                   item.className = "cl-list-item";
-                  item.innerHTML = `
-                    <div class="cl-list-item-title">${title}</div>
-                    <div class="cl-list-item-sub">${subtitle}</div>
-                  `;
+                  item.innerHTML = '<div class="cl-list-item-title">' + title + '</div><div class="cl-list-item-sub">' + subtitle + '</div>';
                   item.addEventListener("click", () => selectListItem(title, subtitle));
                   this.domElement.appendChild(item);
                 }
