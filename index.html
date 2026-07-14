@@ -11,7 +11,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 
 <body>
@@ -454,7 +454,7 @@
               <div class="viewer-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <span id="sandbox-result-title">API Yanıtı (JSON):</span>
               </div>
-              <pre style="max-height: 140px; overflow-y: auto; background: #090a0f; border: 1px solid rgba(255,255,255,0.03); border-radius: 6px; padding: 10px; font-size: 11px; color: #a5d6ff; margin: 0;"><code id="sandbox-result-output">// İstek sonuçları burada görüntülenecektir</code></pre>
+              <pre class="sandbox-output-pre" id="sandbox-result-pre"><code id="sandbox-result-output">// İstek sonuçları burada görüntülenecektir</code></pre>
             </div>
 
             <!-- JSON Path Yardımcısı (Sadece REST Aktifken Görünür) -->
@@ -474,9 +474,9 @@
             <div class="code-execution-viewer" style="margin-bottom: 12px;">
               <div class="viewer-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <span>Eşdeğer Clomosy Kodu:</span>
-                <button id="btn-sandbox-inject-code" style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.25); color: #c7d2fe; font-size: 10px; padding: 2px 6px; border-radius: 4px; cursor: pointer;">Koda Ekle</button>
+                <button id="btn-sandbox-inject-code">Koda Ekle</button>
               </div>
-              <pre style="max-height: 110px; overflow-y: auto; background: #090a0f; border: 1px solid rgba(255,255,255,0.03); border-radius: 6px; padding: 10px; font-size: 11px; color: #8bc34a; margin: 0;"><code id="sandbox-clomosy-code">// Clomosy Pascal karşılığı burada üretilecektir</code></pre>
+              <pre class="sandbox-output-pre" id="sandbox-clomosy-pre"><code id="sandbox-clomosy-code">// Clomosy Pascal karşılığı burada üretilecektir</code></pre>
             </div>
 
             <!-- Konsol Terminal Çıktısı -->
@@ -590,52 +590,7 @@
         <!-- Sekmeler Satırı (Alt Kısım - Ayrı Satır Olarak Çakışmayı Önler) -->
         <div class="tabs-row-container">
           <div class="file-tabs" id="file-tabs-bar">
-            <div class="tab" data-file="javascript" data-tab="editor-view" style="display: none;">
-              <span class="tab-icon-js">JS</span>
-              <span>script.js</span>
-              <span class="tab-close-btn">&times;</span>
-            </div>
-            <div class="tab" data-file="html" data-tab="editor-view" style="display: none;">
-              <span class="tab-icon-html">HTML</span>
-              <span>index.html</span>
-              <span class="tab-close-btn">&times;</span>
-            </div>
-            <div class="tab" data-file="css" data-tab="editor-view" style="display: none;">
-              <span class="tab-icon-css">CSS</span>
-              <span>style.css</span>
-              <span class="tab-close-btn">&times;</span>
-            </div>
-            <div class="tab" data-file="python" data-tab="editor-view" style="display: none;">
-              <span class="tab-icon-py">PY</span>
-              <span>main.py</span>
-              <span class="tab-close-btn">&times;</span>
-            </div>
-            <div class="tab" data-file="json" data-tab="editor-view" style="display: none;">
-              <span class="tab-icon-json">JSON</span>
-              <span>package.json</span>
-              <span class="tab-close-btn">&times;</span>
-            </div>
-            <div class="tab" data-file="sql" data-tab="editor-view" style="display: none;">
-              <span class="tab-icon-sql">SQL</span>
-              <span>queries.sql</span>
-              <span class="tab-close-btn">&times;</span>
-            </div>
-            <div class="tab" data-file="pascal" data-tab="editor-view" style="display: none;">
-              <span class="tab-icon-tro">TRO</span>
-              <span>mainCode.tro</span>
-              <span class="tab-close-btn">&times;</span>
-            </div>
-
-            <div class="tab-separator" id="preview-tab-separator" style="display: none;">|</div>
-
-            <div class="tab" data-tab="preview-view" id="tab-preview-btn" style="display: none;">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                class="tab-icon-preview">
-                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-              <span>Canlı Önizleme</span>
-            </div>
+            <!-- Dinamik sekmeler JavaScript tarafından buraya eklenecektir -->
           </div>
         </div>
 
@@ -712,7 +667,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/keybinding-emacs.min.js"></script>
   <!-- SQL.js SQLite WebAssembly Library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
-  <script src="script.js"></script>
+  <script src="script.js?v=13"></script>
 </body>
 
 </html>

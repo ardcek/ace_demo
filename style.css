@@ -17,6 +17,21 @@
   --shadow-main: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
   --welcome-btn-bg: rgba(255, 255, 255, 0.02);
   --welcome-btn-hover: rgba(255, 255, 255, 0.08);
+  
+  /* Tab Variables */
+  --tab-inactive-bg: #06070d;
+  --tab-inactive-hover-bg: #0d0f17;
+  --tab-active-bg: #0f111a;
+  --tab-active-color: #ffffff;
+  --tab-inactive-color: var(--text-muted);
+  --tab-inactive-hover-color: #ffffff;
+  --tab-separator-color: rgba(255, 255, 255, 0.1);
+  
+  /* Scrollbar & Separator Variables */
+  --scrollbar-track-bg: rgba(0, 0, 0, 0.2);
+  --scrollbar-thumb-bg: rgba(255, 255, 255, 0.1);
+  --scrollbar-thumb-hover-bg: rgba(255, 255, 255, 0.2);
+  --statusbar-separator-color: rgba(255, 255, 255, 0.15);
 }
 
 /* Light Theme Değişkenleri */
@@ -36,6 +51,21 @@
   --shadow-main: 0 8px 32px 0 rgba(31, 38, 135, 0.06);
   --welcome-btn-bg: rgba(0, 0, 0, 0.02);
   --welcome-btn-hover: rgba(0, 0, 0, 0.06);
+  
+  /* Tab Variables */
+  --tab-inactive-bg: #e5e7eb;
+  --tab-inactive-hover-bg: #d1d5db;
+  --tab-active-bg: #ffffff;
+  --tab-active-color: #000000;
+  --tab-inactive-color: var(--text-muted);
+  --tab-inactive-hover-color: #000000;
+  --tab-separator-color: rgba(0, 0, 0, 0.15);
+  
+  /* Scrollbar & Separator Variables */
+  --scrollbar-track-bg: rgba(0, 0, 0, 0.05);
+  --scrollbar-thumb-bg: rgba(0, 0, 0, 0.15);
+  --scrollbar-thumb-hover-bg: rgba(0, 0, 0, 0.25);
+  --statusbar-separator-color: rgba(0, 0, 0, 0.15);
 }
 
 * {
@@ -53,9 +83,9 @@ body {
   background-color: var(--bg-main);
   color: var(--text-main);
   font-family: var(--font-sans);
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   position: relative;
-  overflow-x: hidden;
   line-height: 1.5;
 }
 
@@ -90,32 +120,32 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--scrollbar-track-bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--scrollbar-thumb-bg);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--scrollbar-thumb-hover-bg);
 }
 
 /* Ana Kapsayıcı Düzeni */
 .app-container {
   max-width: 1600px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
   height: 100vh;
-  min-height: 750px;
+  overflow: hidden;
 }
 
 /* Başlık Tasarımı */
 .app-header {
-  margin-bottom: 24px;
+  margin-bottom: 12px;
 }
 
 .header-logo {
@@ -452,6 +482,44 @@ input[type="range"]::-webkit-slider-thumb:hover {
   word-break: break-all;
 }
 
+.sandbox-output-pre {
+  overflow-y: auto;
+  background: var(--console-bg) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 11px;
+  margin: 0;
+  font-family: var(--font-mono);
+}
+
+#sandbox-result-pre {
+  max-height: 140px;
+  color: #a5d6ff !important;
+}
+
+#sandbox-clomosy-pre {
+  max-height: 110px;
+  color: #8bc34a !important;
+}
+
+#btn-sandbox-inject-code {
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  color: var(--primary);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+#btn-sandbox-inject-code:hover {
+  background: rgba(99, 102, 241, 0.2);
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
 /* Konsol Terminal Log Kutusu */
 .console-box {
   border: 1px solid var(--border-color);
@@ -684,14 +752,14 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 .tab:not(.active) {
-  background: #06070d !important;
+  background: var(--tab-inactive-bg) !important;
   border-top-color: transparent !important;
-  color: var(--text-muted) !important;
+  color: var(--tab-inactive-color) !important;
 }
 
 .tab:not(.active):hover {
-  background: #0d0f17 !important;
-  color: #ffffff !important;
+  background: var(--tab-inactive-hover-bg) !important;
+  color: var(--tab-inactive-hover-color) !important;
 }
 
 
@@ -748,7 +816,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 .separator {
-  color: rgba(255, 255, 255, 0.15);
+  color: var(--statusbar-separator-color);
 }
 
 /* Ace Özel Sınıf Düzenlemeleri */
@@ -759,8 +827,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 /* Özel Footer Stilleri */
 .app-footer-custom {
-  margin-top: 24px;
-  padding: 16px 0;
+  margin-top: 12px;
+  padding: 8px 0;
   text-align: center;
   border-top: 1px solid var(--border-color);
   font-size: 13px;
@@ -820,23 +888,23 @@ input[type="range"]::-webkit-slider-thumb:hover {
   align-items: center;
   gap: 8px !important;
   white-space: nowrap;
-  background: rgba(255, 255, 255, 0.02) !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.03) !important;
-  border-left: 1px solid rgba(255, 255, 255, 0.03) !important;
+  background: var(--tab-inactive-bg) !important;
+  border-right: 1px solid var(--border-color) !important;
+  border-left: 1px solid var(--border-color) !important;
   padding: 0 12px !important;
-  color: var(--text-muted) !important;
+  color: var(--tab-inactive-color) !important;
 }
 
 .tab.active {
   border-bottom-color: var(--primary) !important;
-  background: #0f111a !important;
-  color: #ffffff !important;
+  background: var(--tab-active-bg) !important;
+  color: var(--tab-active-color) !important;
 }
 
 .tab-separator {
   display: flex;
   align-items: center;
-  color: rgba(255, 255, 255, 0.1);
+  color: var(--tab-separator-color);
   margin: 0 8px 4px 8px;
   user-select: none;
   align-self: center;
@@ -861,22 +929,31 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 /* Kapatma Butonu Stilleri */
 .tab-close-btn {
-  font-size: 14px;
-  font-weight: bold;
+  width: 24px;
+  height: 24px;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 0 4px;
-  border-radius: 4px;
-  transition: all 0.2s;
+  border-radius: 50%;
+  transition: all 0.15s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  line-height: 1;
+  flex-shrink: 0;
+  margin-left: 6px;
+}
+
+.tab-close-btn svg {
+  display: block;
 }
 
 .tab-close-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--error);
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--error) !important;
+}
+
+[data-theme="light"] .tab-close-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #ef4444 !important;
 }
 
 /* Hoş Geldiniz Ekranı Stilleri */
@@ -1122,11 +1199,11 @@ input[type="range"]::-webkit-slider-thumb:hover {
   background: transparent;
 }
 .docs-results-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--scrollbar-thumb-bg);
   border-radius: 3px;
 }
 .docs-results-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--scrollbar-thumb-hover-bg);
 }
 
 .doc-card {
@@ -1192,7 +1269,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 .btn-doc-inject {
   background: rgba(99, 102, 241, 0.1) !important;
   border: 1px solid rgba(99, 102, 241, 0.2) !important;
-  color: #c7d2fe !important;
+  color: var(--primary) !important;
   font-weight: 600;
   font-size: 11px !important;
   padding: 6px 12px !important;
@@ -1322,10 +1399,48 @@ input[type="range"]::-webkit-slider-thumb:hover {
   background: rgba(0, 0, 0, 0.04);
 }
 
+[data-theme="light"] .activity-btn.active {
+  color: var(--primary) !important;
+  background: rgba(99, 102, 241, 0.12) !important;
+  border-color: rgba(99, 102, 241, 0.25) !important;
+  opacity: 1 !important;
+}
+
+[data-theme="light"] .activity-btn.conditional-btn.show-btn {
+  opacity: 0.95;
+  color: #374151;
+}
+
+[data-theme="light"] .activity-btn.conditional-btn.show-btn:hover {
+  opacity: 1;
+  color: var(--primary);
+  background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .activity-btn.conditional-btn.show-btn.active {
+  opacity: 1;
+  color: var(--primary) !important;
+  background: rgba(99, 102, 241, 0.12) !important;
+  border-color: rgba(99, 102, 241, 0.25) !important;
+}
+
+[data-theme="light"] .tab {
+  background: var(--tab-inactive-bg) !important;
+  color: var(--tab-inactive-color) !important;
+  border-color: var(--border-color) !important;
+  border-top-color: transparent !important;
+}
+
 [data-theme="light"] .tab.active {
-  background: #ffffff !important;
-  color: #000000 !important;
-  border-bottom-color: var(--primary) !important;
+  background: var(--tab-active-bg) !important;
+  color: var(--tab-active-color) !important;
+  border-top-color: var(--primary) !important;
+  border-bottom-color: transparent !important;
+}
+
+[data-theme="light"] .tab:not(.active):hover {
+  background: var(--tab-inactive-hover-bg) !important;
+  color: var(--tab-inactive-hover-color) !important;
 }
 
 [data-theme="light"] .ide-window {
@@ -1437,6 +1552,38 @@ input[type="range"]::-webkit-slider-thumb:hover {
   color: #1f2937 !important;
   border-color: rgba(0, 0, 0, 0.1) !important;
 }
+
+[data-theme="light"] input[type="range"] {
+  background: rgba(99, 102, 241, 0.2) !important;
+}
+
+[data-theme="light"] .toggle-switch .slider {
+  background: rgba(99, 102, 241, 0.18) !important;
+}
+
+[data-theme="light"] .sandbox-output-pre {
+  background: #f9fafb !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="light"] #sandbox-result-pre {
+  color: #0969da !important;
+}
+
+[data-theme="light"] #sandbox-clomosy-pre {
+  color: #2da44e !important;
+}
+
+[data-theme="light"] #btn-sandbox-inject-code {
+  background: rgba(99, 102, 241, 0.08) !important;
+  border-color: rgba(99, 102, 241, 0.2) !important;
+  color: var(--primary) !important;
+}
+
+[data-theme="light"] #btn-sandbox-inject-code:hover {
+  background: rgba(99, 102, 241, 0.15) !important;
+}
+
 
 [data-theme="light"] #docs-search-input {
   background: #ffffff !important;
@@ -1568,5 +1715,62 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 [data-theme="light"] .sandbox-sql-table td {
   color: #374151;
+}
+
+/* =======================================================
+   Yeni Dinamik Sekme Artı (+) Butonu (Chrome Tarzı) Stilleri
+   ======================================================= */
+.tab-add-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  align-self: flex-end;
+  flex-shrink: 0;
+}
+
+.tab-add-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.12s ease;
+  margin-left: 6px;
+  background: transparent;
+  border: none;
+  flex-shrink: 0;
+}
+
+.tab-add-inline svg {
+  display: block;
+}
+
+.tab-add-inline:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.tab-add-inline:active {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Light Theme Uyumlaştırması */
+[data-theme="light"] .tab-add-inline {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+}
+
+[data-theme="light"] .tab-add-inline:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: #000000;
+}
+
+[data-theme="light"] .tab-add-inline:active {
+  background: rgba(0, 0, 0, 0.12);
 }
 

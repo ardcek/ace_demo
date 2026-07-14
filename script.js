@@ -13,25 +13,25 @@ ace.define("ace/mode/trobject_highlight_rules", ["require", "exports", "module",
   var TRObjectHighlightRules = function () {
     this.$rules = {
       "start": [
-        { token: "comment", regex: "\\/\\/.*$" },
-        { token: "comment", regex: "\\/\\*", next: "comment" },
-        { token: "string", regex: "'.*?'" },
-        { token: "string", regex: '".*?"' },
+        { token: "comment", regex: /\/\/.*$/ },
+        { token: "comment", regex: /\/\*/, next: "comment" },
+        { token: "string", regex: /'.*?'/ },
+        { token: "string", regex: /".*?"/ },
         
         // Sayılar (300, 45, vb.) -> Clomosy IDE'sinde olduğu gibi Yeşil (Dracula'da entity.name.function yeşildir)
-        { token: "entity.name.function", regex: "\\b\\d+(?:\\.\\d+)?\\b" },
+        { token: "entity.name.function", regex: /\b\d+(?:\.\d+)?\b/ },
         
         // Anahtar Kelimeler (var, void, self vb.) -> Açık Mavi/Camgöbeği (Dracula'da support.type)
-        { token: "support.type", regex: "\\b(?:var|void|if|else|while|for|try|except|finally|begin|end|class|type|procedure|function|do|then|break|continue|exit|return|const|case|switch|default|true|false|nil|True|False|Nil|Self|self)\\b", caseInsensitive: true },
+        { token: "support.type", regex: /\b(?:var|void|if|else|while|for|try|except|finally|begin|end|class|type|procedure|function|do|then|break|continue|exit|return|const|case|switch|default|true|false|nil|self)\b/i },
         
         // Operatörler ve Noktalama İşaretleri ( { } ( ) . , ; : = ) -> Pembe (Dracula'da keyword.operator)
-        { token: "keyword.operator", regex: "[\\{\\}\\(\\)\\[\\]\\.\\,\\;\\:\\=\\<\\>\\+\\-\\*\\/]" },
+        { token: "keyword.operator", regex: /[\{\}\(\)\[\]\.\,\;\:\=\<\>\+\-\*\/]/ },
         
         // Geri kalan her şey (ShowMessage, TclForm, değişken isimleri vb.) eşleşmeyip varsayılan olarak Düz Beyaz (text) kalacak.
-        { token: "text", regex: "\\s+" }
+        { token: "text", regex: /\s+/ }
       ],
       "comment": [
-        { token: "comment", regex: "\\*\\/", next: "start" },
+        { token: "comment", regex: /\*\//, next: "start" },
         { defaultToken: "comment" }
       ]
     };
@@ -41,20 +41,18 @@ ace.define("ace/mode/trobject_highlight_rules", ["require", "exports", "module",
   exports.TRObjectHighlightRules = TRObjectHighlightRules;
 });
 
-ace.define("ace/mode/trobject", ["require", "exports", "module", "ace/lib/oop", "ace/mode/javascript", "ace/mode/trobject_highlight_rules"], function (require, exports, module) {
+ace.define("ace/mode/trobject", ["require", "exports", "module", "ace/lib/oop", "ace/mode/text", "ace/mode/trobject_highlight_rules"], function (require, exports, module) {
   "use strict";
   var oop = require("../lib/oop");
-  var JavaScriptMode = require("./javascript").Mode;
+  var TextMode = require("./text").Mode;
   var TRObjectHighlightRules = require("./trobject_highlight_rules").TRObjectHighlightRules;
 
   var Mode = function () {
-    JavaScriptMode.call(this);
     this.HighlightRules = TRObjectHighlightRules;
   };
-  oop.inherits(Mode, JavaScriptMode);
+  oop.inherits(Mode, TextMode);
   
   (function () {
-    this.createWorker = function(session) { return null; }; // JS Linter worker'ını kapat
     this.$id = "ace/mode/trobject";
   }).call(Mode.prototype);
 
@@ -253,7 +251,7 @@ void testBtnClick;
 };
 
 // Çoklu Dosya Yapısı Hafıza State'i (Düzenlemeleri kaybetmemek için)
-const filesState = {
+let filesState = {
   javascript: codeTemplates.javascript,
   html: codeTemplates.html,
   css: codeTemplates.css,
@@ -263,19 +261,29 @@ const filesState = {
   pascal: codeTemplates.pascal
 };
 let currentActiveFile = null; // Başlangıçta hiçbir dosya açık değil
+let currentActiveTabId = null; // Aktif sekme kimliği (pascal_17189... vb.)
+
+// Başlangıç sekmeleri listesi
+let openTabs = [
+  { id: "pascal", label: "mainCode.tro", fileType: "pascal" },
+  { id: "javascript", label: "script.js", fileType: "javascript" },
+  { id: "html", label: "index.html", fileType: "html" },
+  { id: "css", label: "style.css", fileType: "css" },
+  { id: "python", label: "main.py", fileType: "python" },
+  { id: "json", label: "package.json", fileType: "json" },
+  { id: "sql", label: "queries.sql", fileType: "sql" }
+];
 
 // --- Otomatik Kaydetme ve Geri Yükleme Sistemi (Session Persistence) ---
 function saveEditorSessionState() {
-  const openTabs = [];
-  document.querySelectorAll(".file-tabs .tab[data-file]").forEach(tab => {
-    if (tab.style.display === "flex") {
-      openTabs.push(tab.getAttribute("data-file"));
-    }
-  });
+  if (currentActiveTabId && filesState[currentActiveTabId] !== undefined) {
+    filesState[currentActiveTabId] = editor.getValue();
+  }
 
   const sessionData = {
     filesState: filesState,
     currentActiveFile: currentActiveFile,
+    currentActiveTabId: currentActiveTabId,
     openTabs: openTabs,
     settings: {
       theme: document.getElementById("theme-select") ? document.getElementById("theme-select").value : "dracula",
@@ -297,6 +305,154 @@ function saveEditorSessionState() {
   localStorage.setItem("clomosy_ide_session", JSON.stringify(sessionData));
 }
 
+// Sekmeleri Arayüzde Çizdirme Fonksiyonu
+function renderTabs() {
+  const fileTabsBar = document.getElementById("file-tabs-bar");
+  if (!fileTabsBar) return;
+
+  fileTabsBar.innerHTML = "";
+
+  // 1. Sekmeleri oluştur
+  openTabs.forEach(tab => {
+    const tabEl = document.createElement("div");
+    tabEl.className = `tab ${tab.id === currentActiveTabId ? 'active' : ''}`;
+    tabEl.setAttribute("data-file", tab.id);
+    tabEl.setAttribute("data-file-type", tab.fileType);
+    tabEl.setAttribute("data-tab", "editor-view");
+
+    let iconHTML = "";
+    switch (tab.fileType) {
+      case 'javascript': iconHTML = '<span class="tab-icon-js">JS</span>'; break;
+      case 'html': iconHTML = '<span class="tab-icon-html">HTML</span>'; break;
+      case 'css': iconHTML = '<span class="tab-icon-css">CSS</span>'; break;
+      case 'python': iconHTML = '<span class="tab-icon-py">PY</span>'; break;
+      case 'json': iconHTML = '<span class="tab-icon-json">JSON</span>'; break;
+      case 'sql': iconHTML = '<span class="tab-icon-sql">SQL</span>'; break;
+      case 'pascal': iconHTML = '<span class="tab-icon-tro">TRO</span>'; break;
+      case 'newtab':
+        iconHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 2px; color: var(--text-muted); opacity: 0.8;">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          <path d="M2 12h20"/>
+        </svg>`;
+        break;
+    }
+
+    tabEl.innerHTML = `
+      ${iconHTML}
+      <span>${tab.label}</span>
+      <span class="tab-close-btn" title="Kapat">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </span>
+    `;
+
+    // Tıklama Olayı: Sekmeye geçiş yap
+    tabEl.addEventListener("click", function (e) {
+      if (e.target.closest(".tab-close-btn")) return;
+      switchFileTab(tab.id);
+    });
+
+    fileTabsBar.appendChild(tabEl);
+  });
+
+  // 2. Chrome tarzı Yeni Sekme Artı (+) Butonunu Ekle (Hemen sekmelerin yanına, sadece sekme varsa)
+  if (openTabs.length > 0) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "tab-add-wrapper";
+
+    const plusTab = document.createElement("div");
+    plusTab.className = "tab-add-inline";
+    plusTab.innerHTML = `
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    `;
+    plusTab.title = "Yeni Sekme Aç (Chrome Tarzı)";
+    plusTab.addEventListener("click", function (e) {
+      e.stopPropagation();
+      addNewTab("newtab");
+    });
+    
+    wrapper.appendChild(plusTab);
+    fileTabsBar.appendChild(wrapper);
+  }
+
+  // 3. Ayrıcı Çizgi ve Canlı Önizleme Sekmesi
+  if (openTabs.length > 0) {
+    const separator = document.createElement("div");
+    separator.className = "tab-separator";
+    separator.id = "preview-tab-separator";
+    separator.innerText = "|";
+    fileTabsBar.appendChild(separator);
+
+    const previewTab = document.createElement("div");
+    previewTab.className = "tab";
+    previewTab.id = "tab-preview-btn";
+    previewTab.setAttribute("data-tab", "preview-view");
+    previewTab.innerHTML = `
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="tab-icon-preview">
+        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+      <span>Canlı Önizleme</span>
+    `;
+
+    previewTab.addEventListener("click", function () {
+      switchToPreviewTab();
+    });
+
+    fileTabsBar.appendChild(previewTab);
+  }
+
+  // Kapatma butonu dinleyicilerini bağla
+  bindTabCloseEvents();
+}
+
+// Chrome Tarzı Yeni Sekme Ekleme Fonksiyonu
+function addNewTab(fileType) {
+  let label = "Yeni Sekme";
+  if (fileType !== "newtab") {
+    let baseName = "untitled";
+    let ext = "js";
+    switch (fileType) {
+      case 'javascript': baseName = "script"; ext = "js"; break;
+      case 'html': baseName = "index"; ext = "html"; break;
+      case 'css': baseName = "style"; ext = "css"; break;
+      case 'python': baseName = "main"; ext = "py"; break;
+      case 'json': baseName = "package"; ext = "json"; break;
+      case 'sql': baseName = "queries"; ext = "sql"; break;
+      case 'pascal': baseName = "mainCode"; ext = "tro"; break;
+    }
+
+    label = `${baseName}.${ext}`;
+    let suffix = 0;
+    while (openTabs.some(t => t.label === label)) {
+      suffix++;
+      label = `${baseName}(${suffix}).${ext}`;
+    }
+  }
+
+  const newTabId = `${fileType}_${Date.now()}`;
+  filesState[newTabId] = fileType === "newtab" ? "" : (codeTemplates[fileType] || "");
+
+  openTabs.push({
+    id: newTabId,
+    label: label,
+    fileType: fileType
+  });
+
+  renderTabs();
+  switchFileTab(newTabId);
+  saveEditorSessionState();
+}
+
+// Yeni Sekme Ekleme Menü Olayları (Dinamik artı butonu kullandığımız için devre dışı bırakıldı)
+function initAddTabEvents() {}
+
 function loadEditorSessionState() {
   const rawData = localStorage.getItem("clomosy_ide_session");
   if (!rawData) return false;
@@ -306,133 +462,232 @@ function loadEditorSessionState() {
     if (!sessionData || !sessionData.filesState) return false;
     
     // 1. Dosya içeriklerini geri yükle
+    filesState = {};
     for (const key in sessionData.filesState) {
       if (sessionData.filesState.hasOwnProperty(key)) {
         filesState[key] = sessionData.filesState[key];
       }
     }
     
-    // 2. Sekme görünürlüklerini geri yükle
-    document.querySelectorAll(".file-tabs .tab[data-file]").forEach(tab => {
-      const fileKey = tab.getAttribute("data-file");
-      if (sessionData.openTabs && sessionData.openTabs.includes(fileKey)) {
-        tab.style.display = "flex";
+    // 2. Sekmeleri geri yükle
+    if (sessionData.openTabs && Array.isArray(sessionData.openTabs)) {
+      if (sessionData.openTabs.length > 0 && typeof sessionData.openTabs[0] === 'object') {
+        openTabs = sessionData.openTabs;
       } else {
-        tab.style.display = "none";
+        // Geriye dönük uyumluluk (eski session verisi için)
+        openTabs = sessionData.openTabs.map(fileType => {
+          let label = "script.js";
+          switch (fileType) {
+            case 'javascript': label = 'script.js'; break;
+            case 'html': label = 'index.html'; break;
+            case 'css': label = 'style.css'; break;
+            case 'python': label = 'main.py'; break;
+            case 'json': label = 'package.json'; break;
+            case 'sql': label = 'queries.sql'; break;
+            case 'pascal': label = 'mainCode.tro'; break;
+          }
+          return { id: fileType, label: label, fileType: fileType };
+        });
       }
-    });
+    }
     
+    renderTabs();
+
     // 3. Ayarları uygula
     const settings = sessionData.settings;
     if (settings) {
-      const themeSelect = document.getElementById("theme-select");
-      if (themeSelect) {
-        themeSelect.value = settings.theme;
-        editor.setTheme("ace/theme/" + settings.theme);
-      }
-      
-      const interfaceThemeCheckbox = document.getElementById("toggle-interface-theme");
-      if (interfaceThemeCheckbox) {
-        interfaceThemeCheckbox.checked = settings.interfaceTheme;
-        if (settings.interfaceTheme) {
-          document.documentElement.setAttribute("data-theme", "light");
-          localStorage.setItem("theme", "light");
-        } else {
-          document.documentElement.removeAttribute("data-theme");
-          localStorage.setItem("theme", "dark");
+      // Tema
+      try {
+        const themeSelect = document.getElementById("theme-select");
+        if (themeSelect && settings.theme) {
+          themeSelect.value = settings.theme;
+          editor.setTheme("ace/theme/" + settings.theme);
         }
+      } catch (e) {
+        console.error("Session theme restore error:", e);
       }
       
-      const keybindingsSelect = document.getElementById("keybindings-select");
-      if (keybindingsSelect) {
-        keybindingsSelect.value = settings.keybindings;
-        if (settings.keybindings === "vim") {
-          editor.setKeyboardHandler("ace/keyboard/vim");
-        } else if (settings.keybindings === "emacs") {
-          editor.setKeyboardHandler("ace/keyboard/emacs");
-        } else {
-          editor.setKeyboardHandler(null);
+      // Arayüz Teması
+      try {
+        const interfaceThemeCheckbox = document.getElementById("toggle-interface-theme");
+        if (interfaceThemeCheckbox && settings.interfaceTheme !== undefined) {
+          interfaceThemeCheckbox.checked = settings.interfaceTheme;
+          if (settings.interfaceTheme) {
+            document.documentElement.setAttribute("data-theme", "light");
+            localStorage.setItem("theme", "light");
+          } else {
+            document.documentElement.removeAttribute("data-theme");
+            localStorage.setItem("theme", "dark");
+          }
         }
+      } catch (e) {
+        console.error("Session interface theme restore error:", e);
       }
       
-      const tabSizeSelect = document.getElementById("tab-size-select");
-      if (tabSizeSelect) {
-        tabSizeSelect.value = settings.tabSize;
-        editor.session.setTabSize(parseInt(settings.tabSize));
+      // Klavye Düzeni
+      try {
+        const keybindingsSelect = document.getElementById("keybindings-select");
+        if (keybindingsSelect && settings.keybindings) {
+          keybindingsSelect.value = settings.keybindings;
+          if (settings.keybindings === "vim") {
+            editor.setKeyboardHandler("ace/keyboard/vim");
+          } else if (settings.keybindings === "emacs") {
+            editor.setKeyboardHandler("ace/keyboard/emacs");
+          } else {
+            editor.setKeyboardHandler(null);
+          }
+        }
+      } catch (e) {
+        console.error("Session keybindings restore error:", e);
       }
       
-      const fontSizeVal = document.getElementById("font-size-val");
-      const fontSizeSlider = document.getElementById("font-size-slider");
-      if (fontSizeSlider) {
-        fontSizeSlider.value = settings.fontSize;
-        editor.setFontSize(settings.fontSize + "px");
-        if (fontSizeVal) fontSizeVal.innerText = settings.fontSize + "px";
+      // Girinti Boyutu
+      try {
+        const tabSizeSelect = document.getElementById("tab-size-select");
+        if (tabSizeSelect && settings.tabSize) {
+          const parsedTabSize = parseInt(settings.tabSize);
+          if (!isNaN(parsedTabSize)) {
+            tabSizeSelect.value = settings.tabSize;
+            editor.session.setTabSize(parsedTabSize);
+          }
+        }
+      } catch (e) {
+        console.error("Session tab size restore error:", e);
       }
       
-      const lineHeightVal = document.getElementById("line-height-val");
-      const lineHeightSlider = document.getElementById("line-height-slider");
-      if (lineHeightSlider) {
-        lineHeightSlider.value = settings.lineHeight;
-        document.getElementById("editor-container").style.lineHeight = settings.lineHeight;
-        if (lineHeightVal) lineHeightVal.innerText = settings.lineHeight;
-        editor.renderer.updateFull();
+      // Yazı Boyutu
+      try {
+        const fontSizeVal = document.getElementById("font-size-val");
+        const fontSizeSlider = document.getElementById("font-size-slider");
+        if (fontSizeSlider && settings.fontSize) {
+          fontSizeSlider.value = settings.fontSize;
+          editor.setFontSize(settings.fontSize + "px");
+          if (fontSizeVal) fontSizeVal.innerText = settings.fontSize + "px";
+        }
+      } catch (e) {
+        console.error("Session font size restore error:", e);
       }
       
-      const gutterToggle = document.getElementById("toggle-gutter");
-      if (gutterToggle) {
-        gutterToggle.checked = settings.gutter;
-        editor.renderer.setShowGutter(settings.gutter);
+      // Satır Aralığı
+      try {
+        const lineHeightVal = document.getElementById("line-height-val");
+        const lineHeightSlider = document.getElementById("line-height-slider");
+        if (lineHeightSlider && settings.lineHeight) {
+          lineHeightSlider.value = settings.lineHeight;
+          const editorContainer = document.getElementById("editor-container");
+          if (editorContainer) editorContainer.style.lineHeight = settings.lineHeight;
+          if (lineHeightVal) lineHeightVal.innerText = settings.lineHeight;
+          editor.renderer.updateFull();
+        }
+      } catch (e) {
+        console.error("Session line height restore error:", e);
       }
       
-      const wrapToggle = document.getElementById("toggle-wrap");
-      if (wrapToggle) {
-        wrapToggle.checked = settings.wrap;
-        editor.session.setUseWrapMode(settings.wrap);
+      // Satır Numaraları
+      try {
+        const gutterToggle = document.getElementById("toggle-gutter");
+        if (gutterToggle && settings.gutter !== undefined) {
+          gutterToggle.checked = settings.gutter;
+          editor.renderer.setShowGutter(settings.gutter);
+        }
+      } catch (e) {
+        console.error("Session gutter restore error:", e);
       }
       
-      const marginToggle = document.getElementById("toggle-margin");
-      if (marginToggle) {
-        marginToggle.checked = settings.margin;
-        editor.setShowPrintMargin(settings.margin);
+      // Metin Kaydırma
+      try {
+        const wrapToggle = document.getElementById("toggle-wrap");
+        if (wrapToggle && settings.wrap !== undefined) {
+          wrapToggle.checked = settings.wrap;
+          editor.session.setUseWrapMode(settings.wrap);
+        }
+      } catch (e) {
+        console.error("Session wrap mode restore error:", e);
       }
       
-      const readonlyToggle = document.getElementById("toggle-readonly");
-      if (readonlyToggle) {
-        readonlyToggle.checked = settings.readonly;
-        editor.setReadOnly(settings.readonly);
+      // Baskı Kılavuzu
+      try {
+        const marginToggle = document.getElementById("toggle-margin");
+        if (marginToggle && settings.margin !== undefined) {
+          marginToggle.checked = settings.margin;
+          editor.setShowPrintMargin(settings.margin);
+        }
+      } catch (e) {
+        console.error("Session print margin restore error:", e);
       }
       
-      const activeLineToggle = document.getElementById("toggle-active-line");
-      if (activeLineToggle) {
-        activeLineToggle.checked = settings.activeLine;
-        editor.setHighlightActiveLine(settings.activeLine);
+      // Salt Okunur
+      try {
+        const readonlyToggle = document.getElementById("toggle-readonly");
+        if (readonlyToggle && settings.readonly !== undefined) {
+          readonlyToggle.checked = settings.readonly;
+          editor.setReadOnly(settings.readonly);
+        }
+      } catch (e) {
+        console.error("Session readonly restore error:", e);
       }
       
-      const autocompleteToggle = document.getElementById("toggle-autocomplete");
-      if (autocompleteToggle) {
-        autocompleteToggle.checked = settings.autocomplete;
-        editor.setOptions({
-          enableBasicAutocompletion: settings.autocomplete,
-          enableLiveAutocompletion: settings.autocomplete
-        });
+      // Aktif Satır Vurgulama
+      try {
+        const activeLineToggle = document.getElementById("toggle-active-line");
+        if (activeLineToggle && settings.activeLine !== undefined) {
+          activeLineToggle.checked = settings.activeLine;
+          editor.setHighlightActiveLine(settings.activeLine);
+        }
+      } catch (e) {
+        console.error("Session active line highlight restore error:", e);
       }
       
-      const scrollPastEndToggle = document.getElementById("toggle-scroll-past-end");
-      if (scrollPastEndToggle) {
-        scrollPastEndToggle.checked = settings.scrollPastEnd;
-        editor.setOption("scrollPastEnd", settings.scrollPastEnd);
+      // Otomatik Tamamlama
+      try {
+        const autocompleteToggle = document.getElementById("toggle-autocomplete");
+        if (autocompleteToggle && settings.autocomplete !== undefined) {
+          autocompleteToggle.checked = settings.autocomplete;
+          editor.setOptions({
+            enableBasicAutocompletion: settings.autocomplete,
+            enableLiveAutocompletion: settings.autocomplete
+          });
+        }
+      } catch (e) {
+        console.error("Session autocomplete restore error:", e);
       }
       
-      const autorunToggle = document.getElementById("toggle-autorun");
-      if (autorunToggle) {
-        autorunToggle.checked = settings.autorun;
+      // Son Satırdan Kaydırma
+      try {
+        const scrollPastEndToggle = document.getElementById("toggle-scroll-past-end");
+        if (scrollPastEndToggle && settings.scrollPastEnd !== undefined) {
+          scrollPastEndToggle.checked = settings.scrollPastEnd;
+          editor.setOption("scrollPastEnd", settings.scrollPastEnd);
+        }
+      } catch (e) {
+        console.error("Session scroll past end restore error:", e);
+      }
+      
+      // Otomatik Çalıştır
+      try {
+        const autorunToggle = document.getElementById("toggle-autorun");
+        if (autorunToggle && settings.autorun !== undefined) {
+          autorunToggle.checked = settings.autorun;
+        }
+      } catch (e) {
+        console.error("Session autorun restore error:", e);
       }
     }
     
     // 4. Aktif dosyaya geçiş yap
-    if (sessionData.currentActiveFile) {
-      if (sessionData.openTabs && sessionData.openTabs.includes(sessionData.currentActiveFile)) {
+    if (sessionData.currentActiveTabId) {
+      if (openTabs.some(t => t.id === sessionData.currentActiveTabId)) {
+        switchFileTab(sessionData.currentActiveTabId);
+      } else if (openTabs.length > 0) {
+        switchFileTab(openTabs[0].id);
+      } else {
+        showWelcomeScreen();
+      }
+    } else if (sessionData.currentActiveFile) {
+      if (openTabs.some(t => t.id === sessionData.currentActiveFile)) {
         switchFileTab(sessionData.currentActiveFile);
+      } else if (openTabs.length > 0) {
+        switchFileTab(openTabs[0].id);
       } else {
         showWelcomeScreen();
       }
@@ -453,8 +708,8 @@ editor.setValue("", -1);
 // Düzenlemeleri gerçek zamanlı olarak hafızada (state) sakla
 let autoRunTimeout;
 editor.on("change", function () {
-  if (currentActiveFile) {
-    filesState[currentActiveFile] = editor.getValue();
+  if (currentActiveTabId) {
+    filesState[currentActiveTabId] = editor.getValue();
     saveEditorSessionState(); // Düzenlemeleri tarayıcı hafızasına kaydet
 
     // Otomatik Çalıştır (Auto-Run) kontrolü (600ms gecikmeli)
@@ -612,65 +867,96 @@ document.getElementById("mode-select").addEventListener("change", function (e) {
 
 // Çoklu Sekmeli Dosya Geçiş Fonksiyonu
 // Çoklu Sekmeli Dosya Geçiş Fonksiyonu
-function switchFileTab(fileKey) {
-  if (!fileKey) return;
-  currentActiveFile = fileKey;
+function switchFileTab(tabId) {
+  if (!tabId) return;
+
+  const tab = openTabs.find(t => t.id === tabId);
+  if (!tab) return;
+
+  // Önceki aktif sekmenin içeriğini kaydet (eğer varsa)
+  if (currentActiveTabId && filesState[currentActiveTabId] !== undefined) {
+    filesState[currentActiveTabId] = editor.getValue();
+  }
+
+  currentActiveTabId = tabId;
+  currentActiveFile = tab.fileType; // Derleyici/Çalıştırıcı için dil türünü belirle
+
+  if (tab.fileType === "newtab") {
+    currentActiveFile = null;
+
+    // Arayüzdeki dropdown'ı senkronize et
+    document.getElementById("mode-select").value = "";
+
+    // Tab başlık stillerini güncelle (sadece dosya sekmeleri arasında)
+    document.querySelectorAll(".file-tabs .tab[data-file]").forEach(tabEl => {
+      if (tabEl.getAttribute("data-file") === tabId) {
+        tabEl.classList.add("active");
+      } else {
+        tabEl.classList.remove("active");
+      }
+    });
+
+    // Hoşgeldiniz ekranını aktif et, editör alanını gizle
+    document.getElementById("welcome-screen").classList.add("active");
+    document.getElementById("editor-container").classList.remove("active");
+
+    // Önizleme sekmelerini gizle
+    const previewSeparator = document.getElementById("preview-tab-separator");
+    const previewTabBtn = document.getElementById("tab-preview-btn");
+    if (previewSeparator) previewSeparator.style.display = "none";
+    if (previewTabBtn) previewTabBtn.style.display = "none";
+
+    document.getElementById("status-lang").innerText = "Yeni Sekme";
+    saveEditorSessionState();
+    return;
+  }
 
   // Arayüzdeki dropdown'ı senkronize et
-  document.getElementById("mode-select").value = fileKey;
+  document.getElementById("mode-select").value = tab.fileType;
 
   // Ace editör modunu ve tab dosya ismini güncelle
-  let mode = fileKey;
-  let filename = "script.js";
-  switch (fileKey) {
-    case 'javascript': mode = 'javascript'; filename = 'script.js'; break;
-    case 'html': mode = 'html'; filename = 'index.html'; break;
-    case 'css': mode = 'css'; filename = 'style.css'; break;
-    case 'python': mode = 'python'; filename = 'main.py'; break;
-    case 'json': mode = 'json'; filename = 'package.json'; break;
-    case 'sql': mode = 'sql'; filename = 'queries.sql'; break;
-    case 'pascal': mode = 'trobject'; filename = 'mainCode.tro'; break;
-  }
-
-  // Gizli olan dosya sekmesini görünür kıl
-  const tabEl = document.querySelector(`.file-tabs .tab[data-file="${fileKey}"]`);
-  if (tabEl) {
-    tabEl.style.display = "flex";
-  }
+  let aceMode = tab.fileType;
+  if (tab.fileType === 'pascal') aceMode = 'trobject';
 
   // Önizleme sekmelerini görünür yap
-  document.getElementById("preview-tab-separator").style.display = "flex";
-  document.getElementById("tab-preview-btn").style.display = "flex";
+  const previewSeparator = document.getElementById("preview-tab-separator");
+  const previewTabBtn = document.getElementById("tab-preview-btn");
+  if (previewSeparator) previewSeparator.style.display = "flex";
+  if (previewTabBtn) previewTabBtn.style.display = "flex";
 
   // Hoşgeldiniz ekranını gizle, editör alanını aktif et
   document.getElementById("welcome-screen").classList.remove("active");
   document.getElementById("editor-container").classList.add("active");
 
-  editor.session.setMode("ace/mode/" + mode);
+  editor.session.setMode("ace/mode/" + aceMode, function() {
+    // Kod içeriğini hafızadan (filesState) yükle
+    editor.setValue(filesState[tabId] !== undefined ? filesState[tabId] : "", -1);
+    if (editor.session.bgTokenizer) {
+      editor.session.bgTokenizer.start(0);
+    }
+  });
 
-  const dropdownOpt = document.querySelector(`#mode-select option[value="${fileKey}"]`);
-  document.getElementById("status-lang").innerText = `Dil: ${dropdownOpt ? dropdownOpt.text : fileKey}`;
-
-  // Kod içeriğini hafızadan (filesState) yükle
-  editor.setValue(filesState[fileKey], -1);
+  const dropdownOpt = document.querySelector(`#mode-select option[value="${tab.fileType}"]`);
+  document.getElementById("status-lang").innerText = `Dil: ${dropdownOpt ? dropdownOpt.text : tab.fileType}`;
 
   // Tab başlık stillerini güncelle (sadece dosya sekmeleri arasında)
-  document.querySelectorAll(".file-tabs .tab[data-file]").forEach(tab => {
-    if (tab.getAttribute("data-file") === fileKey) {
-      tab.classList.add("active");
+  document.querySelectorAll(".file-tabs .tab[data-file]").forEach(tabEl => {
+    if (tabEl.getAttribute("data-file") === tabId) {
+      tabEl.classList.add("active");
     } else {
-      tab.classList.remove("active");
+      tabEl.classList.remove("active");
     }
   });
 
   // Eğer split modunda değilsek editör görünümünü aktif et, önizleme sekmesinin active sınıfını kaldır
   if (!isSplitMode) {
-    document.getElementById("tab-preview-btn").classList.remove("active");
+    const previewTabBtn = document.getElementById("tab-preview-btn");
+    if (previewTabBtn) previewTabBtn.classList.remove("active");
     document.getElementById("editor-container").classList.add("active");
     document.getElementById("preview-container").classList.remove("active");
   }
 
-  updateTemplateLibraryFilter(fileKey);
+  updateTemplateLibraryFilter(tab.fileType);
   if (typeof renderDocs === "function") {
     renderDocs(document.getElementById("docs-search-input") ? document.getElementById("docs-search-input").value : "");
   }
@@ -680,7 +966,7 @@ function switchFileTab(fileKey) {
     btn.classList.add("show-btn");
   });
 
-  logToConsole(`Dosya açıldı/değiştirildi: ${filename} (Mod: ace/mode/${mode})`, "api-call");
+  logToConsole(`Dosya açıldı/değiştirildi: ${tab.label} (Mod: ace/mode/${aceMode})`, "api-call");
   saveEditorSessionState(); // Oturum durumunu tarayıcı hafızasına kaydet
 }
 
@@ -795,14 +1081,26 @@ editor.session.on("change", updateStatusBar);
 
 // Editörü Temizle
 document.getElementById("btn-clear").addEventListener("click", function () {
-  if (!currentActiveFile) return;
+  if (!currentActiveFile) {
+    if (confirm("Tüm editör oturumunu ve dosyaları varsayılan ayarlara sıfırlamak istiyor musunuz?")) {
+      localStorage.removeItem("clomosy_ide_session");
+      location.reload();
+    }
+    return;
+  }
   editor.setValue("", -1);
   logToConsole("Editör temizlendi.", "system-msg");
 });
 
 // Kodu Sıfırla
 document.getElementById("btn-reset").addEventListener("click", function () {
-  if (!currentActiveFile) return;
+  if (!currentActiveFile) {
+    if (confirm("Tüm editör oturumunu ve dosyaları varsayılan ayarlara sıfırlamak istiyor musunuz?")) {
+      localStorage.removeItem("clomosy_ide_session");
+      location.reload();
+    }
+    return;
+  }
   const currentLang = document.getElementById("mode-select").value;
   if (codeTemplates[currentLang]) {
     editor.setValue(codeTemplates[currentLang], -1);
@@ -985,7 +1283,8 @@ function switchToPreviewTab() {
   });
 
   // Önizleme sekmesini aktif et
-  document.getElementById("tab-preview-btn").classList.add("active");
+  const previewTabBtn = document.getElementById("tab-preview-btn");
+  if (previewTabBtn) previewTabBtn.classList.add("active");
 
   // İçerikleri değiştir
   document.getElementById("editor-container").classList.remove("active");
@@ -1042,56 +1341,76 @@ document.getElementById("btn-split").addEventListener("click", function () {
   }
 });
 
-// Sekme Tıklama Dinleyicileri
-document.querySelectorAll(".file-tabs .tab").forEach(tab => {
-  tab.addEventListener("click", function () {
-    const fileTarget = this.getAttribute("data-file");
-    const tabTarget = this.getAttribute("data-tab");
-
-    if (fileTarget) {
-      // Bir dosya sekmesine tıklandı
-      switchFileTab(fileTarget);
-      editor.resize();
-      editor.focus();
-    } else if (tabTarget === "preview-view") {
-      // Canlı Önizleme sekmesine tıklandı
-      switchToPreviewTab();
+window.openFileFromWelcome = function (fileType) {
+  // Eğer şu an aktif sekme bir "Yeni Sekme" ise, bu sekmeyi dönüştür!
+  const activeTab = openTabs.find(t => t.id === currentActiveTabId);
+  if (activeTab && activeTab.fileType === "newtab") {
+    let baseName = "untitled";
+    let ext = "js";
+    switch (fileType) {
+      case 'javascript': baseName = "script"; ext = "js"; break;
+      case 'html': baseName = "index"; ext = "html"; break;
+      case 'css': baseName = "style"; ext = "css"; break;
+      case 'python': baseName = "main"; ext = "py"; break;
+      case 'json': baseName = "package"; ext = "json"; break;
+      case 'sql': baseName = "queries"; ext = "sql"; break;
+      case 'pascal': baseName = "mainCode"; ext = "tro"; break;
     }
-  });
-});
 
-// Hoş Geldiniz ekranındaki butonlar için global dosya açma fonksiyonu
-window.openFileFromWelcome = function (fileKey) {
-  switchFileTab(fileKey);
+    let label = `${baseName}.${ext}`;
+    let suffix = 0;
+    while (openTabs.some(t => t.label === label)) {
+      suffix++;
+      label = `${baseName}(${suffix}).${ext}`;
+    }
+
+    activeTab.fileType = fileType;
+    activeTab.label = label;
+    
+    // filesState'e varsayılan kod içeriğini enjekte et
+    filesState[activeTab.id] = codeTemplates[fileType] || "";
+
+    // Sekmeleri yeniden çizdir ve sekmeyi aç
+    renderTabs();
+    switchFileTab(activeTab.id);
+  } else {
+    const existingTab = openTabs.find(t => t.fileType === fileType);
+    if (existingTab) {
+      switchFileTab(existingTab.id);
+    } else {
+      addNewTab(fileType);
+    }
+  }
 };
 
-// Tab Kapatma Olaylarını Dinle
 function bindTabCloseEvents() {
   document.querySelectorAll(".tab-close-btn").forEach(closeBtn => {
     closeBtn.onclick = function (e) {
       e.stopPropagation(); // Sekmenin tıklanma olayını engeller (dosya geçişi olmasın)
 
       const tabElement = this.parentElement;
-      const fileKey = tabElement.getAttribute("data-file");
+      const tabId = tabElement.getAttribute("data-file");
 
-      if (fileKey) {
-        // Dosya sekmesini gizle
-        tabElement.style.display = "none";
+      if (tabId) {
+        // Sekmeyi openTabs listesinden kaldır
+        openTabs = openTabs.filter(t => t.id !== tabId);
 
-        // Eğer kapatılan sekme aktif dosyaysa, açık olan başka bir sekme seç
-        if (currentActiveFile === fileKey) {
-          const nextActiveTab = findNextAvailableFileTab();
-          if (nextActiveTab) {
-            switchFileTab(nextActiveTab);
+        // Eğer kapatılan sekme aktif dosyaysa, başka bir sekmeye geç
+        if (currentActiveTabId === tabId) {
+          if (openTabs.length > 0) {
+            switchFileTab(openTabs[0].id);
           } else {
-            // Açık dosya kalmadı, boş ekrana/hoşgeldiniz ekranına dön
+            // Açık dosya kalmadı, sekmeleri temizle ve boş ekrana/hoşgeldiniz ekranına dön
+            renderTabs();
             showWelcomeScreen();
           }
         } else {
-          // Kapatılan sekme aktif değilse, sadece kalan sekmeleri kontrol et (hepsi kapandıysa hoşgeldiniz göster)
-          const nextActiveTab = findNextAvailableFileTab();
-          if (!nextActiveTab) {
+          // Kapatılan sekme aktif değilse, sekmeleri yeniden çizdir
+          if (openTabs.length === 0) {
+            renderTabs();
             showWelcomeScreen();
+          } else {
+            renderTabs();
           }
         }
         saveEditorSessionState(); // Sekme kapatıldığında oturumu kaydet
@@ -1100,17 +1419,9 @@ function bindTabCloseEvents() {
   });
 }
 
-function findNextAvailableFileTab() {
-  const visibleTabs = Array.from(document.querySelectorAll(".file-tabs .tab[data-file]"))
-    .filter(tab => tab.style.display === "flex");
-  if (visibleTabs.length > 0) {
-    return visibleTabs[0].getAttribute("data-file");
-  }
-  return null;
-}
-
 function showWelcomeScreen() {
   currentActiveFile = null;
+  currentActiveTabId = null;
   document.getElementById("mode-select").value = ""; // Seçiciyi sıfırla
 
   // Tüm içerikleri gizle, hoşgeldiniz ekranını aktif et
@@ -1123,8 +1434,10 @@ function showWelcomeScreen() {
   });
 
   // Önizleme sekmelerini gizle
-  document.getElementById("tab-preview-btn").style.display = "none";
-  document.getElementById("preview-tab-separator").style.display = "none";
+  const previewTabBtn = document.getElementById("tab-preview-btn");
+  const previewSeparator = document.getElementById("preview-tab-separator");
+  if (previewTabBtn) previewTabBtn.style.display = "none";
+  if (previewSeparator) previewSeparator.style.display = "none";
 
   // Durum çubuğunu temizle
   document.getElementById("status-lang").innerText = "Dosya Açık Değil";
@@ -6597,7 +6910,7 @@ renderDocs();
         if (/^(begin)\b/i.test(trimmed)) {
           annotations.push({
             row: i,
-            column: line.indexOf('begin'),
+            column: Math.max(0, line.toLowerCase().indexOf('begin')),
             text: "Clomosy bloklarında 'begin' yerine '{' kullanılması önerilir.",
             type: "info"
           });
@@ -6605,7 +6918,7 @@ renderDocs();
         if (/^(end)\b/i.test(trimmed)) {
           annotations.push({
             row: i,
-            column: line.indexOf('end'),
+            column: Math.max(0, line.toLowerCase().indexOf('end')),
             text: "Clomosy bloklarında 'end' yerine '}' kullanılması önerilir.",
             type: "info"
           });
@@ -6634,15 +6947,17 @@ settingsInputIds.forEach(id => {
   }
 });
 
-// Sayfa ilk yüklendiğinde hafızayı geri yükle
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", () => {
-    if (!loadEditorSessionState()) {
-      showWelcomeScreen();
-    }
-  });
-} else {
+// Sayfa ilk yüklendiğinde hafızayı geri yükle ve olayları başlat
+function initAppOnLoad() {
+  initAddTabEvents();
   if (!loadEditorSessionState()) {
+    renderTabs();
     showWelcomeScreen();
   }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initAppOnLoad);
+} else {
+  initAppOnLoad();
 }
