@@ -4473,20 +4473,7 @@ clomosyCompleter.getCompletions = function(editor, session, pos, prefix, callbac
 
 // --- Clomosy Token Tooltip (API Hover Documentation) ---
 const tooltipEl = document.createElement("div");
-tooltipEl.style.position = "fixed";
-tooltipEl.style.padding = "8px 12px";
-tooltipEl.style.background = "rgba(15, 17, 26, 0.95)";
-tooltipEl.style.border = "1px solid rgba(99, 102, 241, 0.4)";
-tooltipEl.style.borderRadius = "8px";
-tooltipEl.style.color = "#fff";
-tooltipEl.style.fontFamily = "system-ui, -apple-system, sans-serif";
-tooltipEl.style.fontSize = "12px";
-tooltipEl.style.lineHeight = "1.4";
-tooltipEl.style.boxShadow = "0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5)";
-tooltipEl.style.backdropFilter = "blur(8px)";
-tooltipEl.style.pointerEvents = "none";
-tooltipEl.style.display = "none";
-tooltipEl.style.zIndex = "99999";
+tooltipEl.className = "clomosy-token-tooltip";
 document.body.appendChild(tooltipEl);
 
 editor.on("mousemove", function (e) {
