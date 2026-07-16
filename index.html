@@ -11,7 +11,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="preload" href="sihirbaz.png" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 
 <body>
@@ -714,7 +715,7 @@
     <!-- Mascot Image -->
     <div id="ai-wizard-mascot">
       <button id="btn-hide-mascot" title="Sihirbazı Gizle">&times;</button>
-      <img src="sihirbaz.png" alt="Clomosy AI Sihirbazı">
+      <img src="sihirbaz.png" alt="Clomosy AI Sihirbazı" loading="eager" fetchpriority="high">
     </div>
 
     <!-- Chat/Settings Popup Panel -->
@@ -722,7 +723,7 @@
       <!-- Popup Header -->
       <div class="ai-popup-header">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <img src="sihirbaz.png" alt="Sihirbaz" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;">
+          <img src="sihirbaz.png" alt="Sihirbaz" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;" loading="eager" fetchpriority="high">
           <span>Clomosy AI Sihirbazı</span>
         </div>
         <button id="btn-close-ai-popup" title="Kapat">&times;</button>
@@ -790,7 +791,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/keybinding-emacs.min.js"></script>
   <!-- SQL.js SQLite WebAssembly Library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
-  <script src="script.js?v=20"></script>
+  <script src="script.js?v=21"></script>
 </body>
 
 </html>
