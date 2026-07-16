@@ -40,7 +40,17 @@ if (editorContainer) {
       if (code) {
         const position = editor.renderer.screenToTextCoordinates(e.clientX, e.clientY);
         if (position) {
-          editor.session.insert(position, code);
+          const lineContent = editor.session.getLine(position.row);
+          const isLineEmpty = !lineContent || lineContent.trim().length === 0;
+          
+          if (!isLineEmpty) {
+            // Eğer satırda kod/yazı varsa, sürüklenen kodu bir alt satıra yeni bir satır olarak ekle
+            editor.session.insert({ row: position.row, column: lineContent.length }, "\n" + code);
+          } else {
+            // Satır boşsa doğrudan o satıra ekle
+            editor.session.insert({ row: position.row, column: 0 }, code);
+          }
+          
           editor.focus();
           logToConsole("Sürüklenen kod bloğu editöre başarıyla yerleştirildi.", "system-msg");
         }
@@ -5990,6 +6000,27 @@ document.querySelectorAll(".btn-snippet").forEach(btn => {
       e.dataTransfer.setData("text/plain", code);
       e.dataTransfer.effectAllowed = "copy";
       
+      // Sürükleme esnasında kötü görüntüyü engellemek için şık ve küçük bir kapsül tasarlıyoruz
+      const titleText = this.querySelector('span') ? this.querySelector('span').innerText : "Şablon";
+      const dragFeedback = document.createElement("div");
+      dragFeedback.style.position = "absolute";
+      dragFeedback.style.top = "-1000px";
+      dragFeedback.style.left = "-1000px";
+      dragFeedback.style.padding = "6px 12px";
+      dragFeedback.style.background = "#6366f1";
+      dragFeedback.style.color = "#ffffff";
+      dragFeedback.style.borderRadius = "20px";
+      dragFeedback.style.fontFamily = "system-ui, -apple-system, sans-serif";
+      dragFeedback.style.fontSize = "11px";
+      dragFeedback.style.fontWeight = "600";
+      dragFeedback.style.boxShadow = "0 4px 12px rgba(99, 102, 241, 0.35)";
+      dragFeedback.style.pointerEvents = "none";
+      dragFeedback.style.whiteSpace = "nowrap";
+      dragFeedback.innerText = "📝 " + titleText;
+      document.body.appendChild(dragFeedback);
+      e.dataTransfer.setDragImage(dragFeedback, 15, 15);
+      setTimeout(() => dragFeedback.remove(), 0);
+      
       // Kodu sürüklerken hedef sekmenin otomatik açılmasını sağla
       if (snippetKey.startsWith("sql-")) {
         switchFileTab("sql");
@@ -6641,6 +6672,26 @@ function createDocCard(item) {
   card.addEventListener("dragstart", function (e) {
     e.dataTransfer.setData("text/plain", item.code);
     e.dataTransfer.effectAllowed = "copy";
+    
+    // Sürükleme esnasında kötü görüntüyü engellemek için şık ve küçük bir kapsül tasarlıyoruz
+    const dragFeedback = document.createElement("div");
+    dragFeedback.style.position = "absolute";
+    dragFeedback.style.top = "-1000px";
+    dragFeedback.style.left = "-1000px";
+    dragFeedback.style.padding = "6px 12px";
+    dragFeedback.style.background = "#6366f1";
+    dragFeedback.style.color = "#ffffff";
+    dragFeedback.style.borderRadius = "20px";
+    dragFeedback.style.fontFamily = "system-ui, -apple-system, sans-serif";
+    dragFeedback.style.fontSize = "11px";
+    dragFeedback.style.fontWeight = "600";
+    dragFeedback.style.boxShadow = "0 4px 12px rgba(99, 102, 241, 0.35)";
+    dragFeedback.style.pointerEvents = "none";
+    dragFeedback.style.whiteSpace = "nowrap";
+    dragFeedback.innerText = "📝 " + item.name;
+    document.body.appendChild(dragFeedback);
+    e.dataTransfer.setDragImage(dragFeedback, 15, 15);
+    setTimeout(() => dragFeedback.remove(), 0);
   });
 
   const escapedCode = item.code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
