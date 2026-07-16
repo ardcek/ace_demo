@@ -299,7 +299,8 @@ function saveEditorSessionState() {
       activeLine: document.getElementById("toggle-active-line") ? document.getElementById("toggle-active-line").checked : true,
       autocomplete: document.getElementById("toggle-autocomplete") ? document.getElementById("toggle-autocomplete").checked : true,
       scrollPastEnd: document.getElementById("toggle-scroll-past-end") ? document.getElementById("toggle-scroll-past-end").checked : true,
-      autorun: document.getElementById("toggle-autorun") ? document.getElementById("toggle-autorun").checked : true
+      autorun: document.getElementById("toggle-autorun") ? document.getElementById("toggle-autorun").checked : true,
+      aiWizard: document.getElementById("toggle-ai-wizard") ? document.getElementById("toggle-ai-wizard").checked : true
     }
   };
   localStorage.setItem("clomosy_ide_session", JSON.stringify(sessionData));
@@ -671,6 +672,24 @@ function loadEditorSessionState() {
         }
       } catch (e) {
         console.error("Session autorun restore error:", e);
+      }
+
+      // AI Sihirbazı Yardımcısı
+      try {
+        const aiWizardToggle = document.getElementById("toggle-ai-wizard");
+        const aiWizardWidget = document.getElementById("ai-wizard-widget");
+        if (aiWizardToggle && settings.aiWizard !== undefined) {
+          aiWizardToggle.checked = settings.aiWizard;
+          if (aiWizardWidget) {
+            if (settings.aiWizard) {
+              aiWizardWidget.style.display = "flex";
+            } else {
+              aiWizardWidget.style.display = "none";
+            }
+          }
+        }
+      } catch (e) {
+        console.error("Session aiWizard restore error:", e);
       }
     }
     
@@ -6925,7 +6944,7 @@ const settingsInputIds = [
   "theme-select", "toggle-interface-theme", "keybindings-select", "tab-size-select",
   "font-size-slider", "line-height-slider", "toggle-gutter", "toggle-wrap",
   "toggle-margin", "toggle-readonly", "toggle-active-line", "toggle-autocomplete",
-  "toggle-scroll-past-end", "toggle-autorun"
+  "toggle-scroll-past-end", "toggle-autorun", "toggle-ai-wizard"
 ];
 settingsInputIds.forEach(id => {
   const el = document.getElementById(id);
@@ -7031,6 +7050,10 @@ if (document.readyState === "loading") {
   }
 
   // Mascot Tıklama Event'i
+  const toggleAiWizard = document.getElementById("toggle-ai-wizard");
+  const aiWizardWidget = document.getElementById("ai-wizard-widget");
+  const hideMascotBtn = document.getElementById("btn-hide-mascot");
+
   if (mascot) {
     mascot.addEventListener("click", function () {
       bubble.classList.remove("visible");
@@ -7039,6 +7062,30 @@ if (document.readyState === "loading") {
         togglePopupView();
         updateKeyStatus();
         chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+    });
+  }
+
+  // Sihirbazı Gizle (x) Butonu
+  if (hideMascotBtn) {
+    hideMascotBtn.addEventListener("click", function (e) {
+      e.stopPropagation(); // Tıklamanın mascot div'ine yayılıp popup açmasını önler
+      if (aiWizardWidget) aiWizardWidget.style.display = "none";
+      if (toggleAiWizard) toggleAiWizard.checked = false;
+      saveEditorSessionState();
+    });
+  }
+
+  // Ayarlar Panelindeki Toggle Switch Değişimi
+  if (toggleAiWizard) {
+    toggleAiWizard.addEventListener("change", function () {
+      if (aiWizardWidget) {
+        if (this.checked) {
+          aiWizardWidget.style.display = "flex";
+        } else {
+          aiWizardWidget.style.display = "none";
+          if (popup) popup.classList.add("hidden");
+        }
       }
     });
   }
