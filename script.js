@@ -1,6 +1,56 @@
 // Ace Editörünü Başlat
 const editor = ace.edit("editor-container");
 
+// Ace Drag & Drop Snippets Logic
+const editorContainer = document.getElementById("editor-container");
+
+if (editorContainer) {
+  editorContainer.addEventListener("dragenter", function (e) {
+    e.preventDefault();
+    editorContainer.classList.add("drag-over");
+  });
+
+  editorContainer.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    editorContainer.classList.add("drag-over");
+    
+    try {
+      const position = editor.renderer.screenToTextCoordinates(e.clientX, e.clientY);
+      if (position) {
+        editor.moveCursorToPosition(position);
+        editor.focus();
+      }
+    } catch (err) {
+      console.error("Dragover cursor movement error:", err);
+    }
+  });
+
+  editorContainer.addEventListener("dragleave", function (e) {
+    if (!editorContainer.contains(e.relatedTarget)) {
+      editorContainer.classList.remove("drag-over");
+    }
+  });
+
+  editorContainer.addEventListener("drop", function (e) {
+    e.preventDefault();
+    editorContainer.classList.remove("drag-over");
+    
+    try {
+      const code = e.dataTransfer.getData("text/plain");
+      if (code) {
+        const position = editor.renderer.screenToTextCoordinates(e.clientX, e.clientY);
+        if (position) {
+          editor.session.insert(position, code);
+          editor.focus();
+          logToConsole("Sürüklenen kod bloğu editöre başarıyla yerleştirildi.", "system-msg");
+        }
+      }
+    } catch (err) {
+      console.error("Drop insertion error:", err);
+    }
+  });
+}
+
 // Ace'i tema, mod ve worker'ları resmi CDN'den dinamik yükleyecek şekilde yapılandır
 ace.config.set('basePath', 'https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/');
 
@@ -5931,6 +5981,28 @@ function updateTemplateLibraryFilter(fileKey) {
 }
 
 document.querySelectorAll(".btn-snippet").forEach(btn => {
+  btn.setAttribute("draggable", "true");
+
+  btn.addEventListener("dragstart", function (e) {
+    const snippetKey = this.getAttribute("data-snippet");
+    const code = templateSnippets[snippetKey];
+    if (code) {
+      e.dataTransfer.setData("text/plain", code);
+      e.dataTransfer.effectAllowed = "copy";
+      
+      // Kodu sürüklerken hedef sekmenin otomatik açılmasını sağla
+      if (snippetKey.startsWith("sql-")) {
+        switchFileTab("sql");
+      } else if (snippetKey.startsWith("web-")) {
+        switchFileTab("html");
+      } else if (snippetKey.startsWith("py-")) {
+        switchFileTab("python");
+      } else if (snippetKey.startsWith("pas-")) {
+        switchFileTab("pascal");
+      }
+    }
+  });
+
   btn.addEventListener("click", function () {
     const snippetKey = this.getAttribute("data-snippet");
     const code = templateSnippets[snippetKey];
@@ -6564,6 +6636,12 @@ function renderDocs(query = "") {
 function createDocCard(item) {
   const card = document.createElement("div");
   card.className = "doc-card";
+  card.setAttribute("draggable", "true");
+
+  card.addEventListener("dragstart", function (e) {
+    e.dataTransfer.setData("text/plain", item.code);
+    e.dataTransfer.effectAllowed = "copy";
+  });
 
   const escapedCode = item.code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const safeInjectCode = item.code.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$/g, "\\$");
