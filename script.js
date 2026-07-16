@@ -7066,13 +7066,36 @@ if (document.readyState === "loading") {
     });
   }
 
+  // Sihirbazı Gizle Fonksiyonu (Veda Mesajlı)
+  let isHiding = false;
+  function hideMascotWithFarewell() {
+    if (isHiding) return;
+    isHiding = true;
+
+    // Chat penceresini hemen kapat
+    if (popup) popup.classList.add("hidden");
+
+    // Veda mesajını göster
+    if (bubble) {
+      bubble.innerText = "Beni ne zaman istersen Ayarlar & Görünüm altındaki Arayüz Ayarları kısmından bulabilirsin! 🔮";
+      bubble.classList.add("visible");
+    }
+
+    // Mesajın okunması için 3.5 saniye bekle ve sonra tamamen gizle
+    setTimeout(() => {
+      if (aiWizardWidget) aiWizardWidget.style.display = "none";
+      if (bubble) bubble.classList.remove("visible");
+      if (toggleAiWizard) toggleAiWizard.checked = false;
+      saveEditorSessionState();
+      isHiding = false;
+    }, 3600);
+  }
+
   // Sihirbazı Gizle (x) Butonu
   if (hideMascotBtn) {
     hideMascotBtn.addEventListener("click", function (e) {
       e.stopPropagation(); // Tıklamanın mascot div'ine yayılıp popup açmasını önler
-      if (aiWizardWidget) aiWizardWidget.style.display = "none";
-      if (toggleAiWizard) toggleAiWizard.checked = false;
-      saveEditorSessionState();
+      hideMascotWithFarewell();
     });
   }
 
@@ -7082,9 +7105,19 @@ if (document.readyState === "loading") {
       if (aiWizardWidget) {
         if (this.checked) {
           aiWizardWidget.style.display = "flex";
+          // Geri dönüş selamı
+          if (bubble) {
+            bubble.innerText = "Sihirbaz geri döndü! Size yardım etmek için sabırsızlanıyorum. 🔮";
+            bubble.classList.add("visible");
+            setTimeout(() => {
+              bubble.classList.remove("visible");
+            }, 4000);
+          }
+          saveEditorSessionState();
         } else {
-          aiWizardWidget.style.display = "none";
-          if (popup) popup.classList.add("hidden");
+          // Switch kapatıldığında veda mesajını oynat
+          this.checked = true; // Veda süresince switch aktif kalsın
+          hideMascotWithFarewell();
         }
       }
     });
