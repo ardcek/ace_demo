@@ -4515,8 +4515,8 @@ editor.on("mousemove", function (e) {
     const found = docList.find(item => item.name.toLowerCase() === word.toLowerCase());
     if (found) {
       tooltipEl.innerHTML = `
-        <div style="font-weight: 600; color: #818cf8; margin-bottom: 4px; font-size: 13px;">${found.name}</div>
-        <div style="color: #cbd5e1; max-width: 250px; white-space: normal;">${found.desc}</div>
+        <div class="tooltip-title">${found.name}</div>
+        <div class="tooltip-desc">${found.desc}</div>
       `;
       tooltipEl.style.left = (e.clientX + 15) + "px";
       tooltipEl.style.top = (e.clientY + 15) + "px";

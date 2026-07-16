@@ -11,7 +11,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 
 <body>
@@ -38,7 +38,8 @@
         <button class="activity-btn active" data-tab="settings" title="Görünüm & Ayarlar">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
         </button>
         <button class="activity-btn conditional-btn" data-tab="snippets" title="Hazır Kütüphaneler & Kod Blokları">
@@ -67,9 +68,11 @@
       <!-- Sol Panel: Katmanlı Ayarlar ve Yardımcı Çekmece -->
       <section class="panel control-panel" id="main-control-panel">
         <div class="panel-header">
-          <svg id="panel-header-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg id="panel-header-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
             <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
           <h2 id="panel-title-text">Ayarlar & Görünüm</h2>
         </div>
@@ -105,7 +108,7 @@
                     <option value="python">Python</option>
                     <option value="json">JSON</option>
                     <option value="sql">SQL</option>
-                    <option value="pascal">Pascal / Delphi (TRObject)</option>
+                    <option value="pascal">TRObject</option>
                   </select>
                 </div>
               </div>
@@ -274,14 +277,15 @@
           <div class="control-group" id="snippet-group-clomosy">
             <h3>Clomosy Kütüphanesi</h3>
             <div class="snippet-buttons">
-              <button class="btn btn-snippet" data-snippet="pas-form-components" title="Form Arayüzü & Temel Bileşenler">
+              <button class="btn btn-snippet" data-snippet="pas-form-components"
+                title="Form Arayüzü & Temel Bileşenler">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="3" y="3" width="18" height="18" rx="2" />
                   <path d="M21 9H3M21 15H3M12 3v18" />
                 </svg>
                 <span>Arayüz & Temel Bileşenler</span>
               </button>
-              
+
               <button class="btn btn-snippet" data-snippet="pas-memo" title="Memo ile Çok Satırlı Editör Arayüzü">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -291,7 +295,7 @@
                 </svg>
                 <span>TclMemo Editör Arayüzü</span>
               </button>
-              
+
               <button class="btn btn-snippet" data-snippet="pas-image" title="Image Bileşeni & Web Görsel Yükleme">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
@@ -300,7 +304,7 @@
                 </svg>
                 <span>TclImage Görsel Yükleme</span>
               </button>
-              
+
               <button class="btn btn-snippet" data-snippet="pas-listview" title="Custom ListView ile Veri Listeleme">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="8" y1="6" x2="21" y2="6" />
@@ -312,14 +316,14 @@
                 </svg>
                 <span>TclListView Veri Listesi</span>
               </button>
-              
+
               <button class="btn btn-snippet" data-snippet="pas-rest-api" title="TclRest ile Web REST API İstemcisi">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
                 </svg>
                 <span>TclRest HTTP API İstemcisi</span>
               </button>
-              
+
               <button class="btn btn-snippet" data-snippet="pas-sqlite" title="DBSQLite ile Yerel SQLite Veritabanı">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <ellipse cx="12" cy="5" rx="9" ry="3" />
@@ -328,8 +332,9 @@
                 </svg>
                 <span>SQLite Yerel Veritabanı</span>
               </button>
-              
-              <button class="btn btn-snippet" data-snippet="pas-sqlserver" title="DBSQLServerQuery ile Uzak MS SQL Server">
+
+              <button class="btn btn-snippet" data-snippet="pas-sqlserver"
+                title="DBSQLServerQuery ile Uzak MS SQL Server">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
                   <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
@@ -338,7 +343,7 @@
                 </svg>
                 <span>SQL Server Bağlantısı</span>
               </button>
-              
+
               <button class="btn btn-snippet" data-snippet="pas-timer" title="TclTimer Zamanlayıcı & Sayaç">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10" />
@@ -346,7 +351,7 @@
                 </svg>
                 <span>TclTimer Zamanlayıcı</span>
               </button>
-              
+
               <button class="btn btn-snippet" data-snippet="pas-sound" title="Ses Çalma & Oyun Efekti">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
@@ -354,7 +359,7 @@
                 </svg>
                 <span>Oyun Sesleri & PlaySound</span>
               </button>
-              
+
               <button class="btn btn-snippet" data-snippet="pas-gps" title="GPS Cihaz Konumu & Sensör Alımı">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z" />
@@ -370,20 +375,27 @@
         <div id="section-sandbox" class="sidebar-section">
           <div class="control-group sandbox-group">
             <h3>Clomosy API & DB Sandbox</h3>
-            <p class="sandbox-desc">REST API isteklerini veya veritabanı sorgularını simüle edip test edin, Clomosy kodlarını anında üretin:</p>
+            <p class="sandbox-desc">REST API isteklerini veya veritabanı sorgularını simüle edip test edin, Clomosy
+              kodlarını anında üretin:</p>
 
             <!-- Mode Selector Switch -->
             <div class="sandbox-tabs" style="display: flex; gap: 8px; margin-bottom: 12px;">
-              <button class="btn btn-sandbox-tab active" id="btn-sandbox-rest" style="flex: 1; font-size: 11px; padding: 8px; border-radius: 6px; font-weight: 600;">REST API Test</button>
-              <button class="btn btn-sandbox-tab" id="btn-sandbox-db" style="flex: 1; font-size: 11px; padding: 8px; border-radius: 6px; font-weight: 600;">SQLite SQL Test</button>
+              <button class="btn btn-sandbox-tab active" id="btn-sandbox-rest"
+                style="flex: 1; font-size: 11px; padding: 8px; border-radius: 6px; font-weight: 600;">REST API
+                Test</button>
+              <button class="btn btn-sandbox-tab" id="btn-sandbox-db"
+                style="flex: 1; font-size: 11px; padding: 8px; border-radius: 6px; font-weight: 600;">SQLite SQL
+                Test</button>
             </div>
 
             <!-- Panel 1: REST API Tester -->
             <div id="sandbox-rest-panel" class="sandbox-panel-content">
               <div style="margin-bottom: 8px;">
-                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">HTTP Metodu</label>
+                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">HTTP
+                  Metodu</label>
                 <div class="select-wrapper">
-                  <select id="sandbox-rest-method" style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 11px;">
+                  <select id="sandbox-rest-method"
+                    style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 11px;">
                     <option value="GET" selected>GET</option>
                     <option value="POST">POST</option>
                     <option value="PUT">PUT</option>
@@ -393,49 +405,67 @@
               </div>
 
               <div style="margin-bottom: 8px;">
-                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">Hazır Örnek API'ler (Otomatik Doldur)</label>
+                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">Hazır
+                  Örnek API'ler (Otomatik Doldur)</label>
                 <div class="select-wrapper">
-                  <select id="sandbox-rest-url-select" style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 11px;">
+                  <select id="sandbox-rest-url-select"
+                    style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 11px;">
                     <option value="" disabled selected>Örnek API seçin...</option>
                     <option value="https://api.github.com/users/octocat">GitHub User API (octocat)</option>
                     <option value="https://fakestoreapi.com/products/1">Fake Store API (Product 1)</option>
                     <option value="https://jsonplaceholder.typicode.com/todos/1">Placeholder API (Todo 1)</option>
-                    <option value="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=API_KEY">Gemini API Chatbot Endpoint</option>
+                    <option
+                      value="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=API_KEY">
+                      Gemini API Chatbot Endpoint</option>
                   </select>
                 </div>
               </div>
 
               <div style="margin-bottom: 8px;">
-                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">Hedef REST URL</label>
-                <input type="text" id="sandbox-rest-url-input" value="https://jsonplaceholder.typicode.com/todos/1" placeholder="https://api.example.com/data" style="width: 100%; padding: 8px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 11px; outline: none; box-sizing: border-box;">
+                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">Hedef REST
+                  URL</label>
+                <input type="text" id="sandbox-rest-url-input" value="https://jsonplaceholder.typicode.com/todos/1"
+                  placeholder="https://api.example.com/data"
+                  style="width: 100%; padding: 8px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 11px; outline: none; box-sizing: border-box;">
               </div>
 
               <div style="margin-bottom: 8px;">
-                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">HTTP İstek Başlıkları (JSON Headers)</label>
-                <textarea id="sandbox-rest-headers" rows="2" placeholder='{"Accept": "application/json", "Authorization": "Bearer token"}' style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-family: monospace; font-size: 11px; resize: vertical; box-sizing: border-box; outline: none;"></textarea>
+                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">HTTP İstek
+                  Başlıkları (JSON Headers)</label>
+                <textarea id="sandbox-rest-headers" rows="2"
+                  placeholder='{"Accept": "application/json", "Authorization": "Bearer token"}'
+                  style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-family: monospace; font-size: 11px; resize: vertical; box-sizing: border-box; outline: none;"></textarea>
               </div>
 
               <div id="sandbox-rest-body-container" style="margin-bottom: 10px; display: none;">
-                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">İstek Gövdesi (JSON Request Body)</label>
-                <textarea id="sandbox-rest-body" rows="3" placeholder='{"key": "value"}' style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-family: monospace; font-size: 11px; resize: vertical; box-sizing: border-box; outline: none;"></textarea>
+                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">İstek
+                  Gövdesi (JSON Request Body)</label>
+                <textarea id="sandbox-rest-body" rows="3" placeholder='{"key": "value"}'
+                  style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-family: monospace; font-size: 11px; resize: vertical; box-sizing: border-box; outline: none;"></textarea>
               </div>
 
-              <button class="btn" id="btn-sandbox-send-rest" style="width: 100%; padding: 10px; background: var(--primary); border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; font-size: 12px; margin-bottom: 12px;">REST İsteğini Gönder</button>
+              <button class="btn" id="btn-sandbox-send-rest"
+                style="width: 100%; padding: 10px; background: var(--primary); border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; font-size: 12px; margin-bottom: 12px;">REST
+                İsteğini Gönder</button>
             </div>
 
             <!-- Panel 2: SQLite Query Tester -->
             <div id="sandbox-db-panel" class="sandbox-panel-content" style="display: none;">
               <!-- SQLite Şema Bilgi Kartı -->
-              <div class="sandbox-schema-info" style="background: rgba(99, 102, 241, 0.05); border: 1px solid rgba(99, 102, 241, 0.15); border-radius: 8px; padding: 8px; margin-bottom: 10px; font-size: 11px; color: var(--text-muted);">
-                <div style="font-weight: 600; color: var(--primary); margin-bottom: 4px;">Sanal Veritabanı Tabloları:</div>
+              <div class="sandbox-schema-info"
+                style="background: rgba(99, 102, 241, 0.05); border: 1px solid rgba(99, 102, 241, 0.15); border-radius: 8px; padding: 8px; margin-bottom: 10px; font-size: 11px; color: var(--text-muted);">
+                <div style="font-weight: 600; color: var(--primary); margin-bottom: 4px;">Sanal Veritabanı Tabloları:
+                </div>
                 <div style="font-family: monospace;">• users (ID, Isim, Rol, Aktif)</div>
                 <div style="font-family: monospace;">• projects (ProjeAdi, ToplamTroDosyasi, ToplamKodSatiri)</div>
               </div>
 
               <div style="margin-bottom: 8px;">
-                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">Hedef Veritabanı Türü</label>
+                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">Hedef
+                  Veritabanı Türü</label>
                 <div class="select-wrapper">
-                  <select id="sandbox-db-type" style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 11px;">
+                  <select id="sandbox-db-type"
+                    style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 11px;">
                     <option value="sqlite" selected>SQLite (Yerel Veritabanı)</option>
                     <option value="mssql">SQL Server (Uzak/Bulut Veritabanı)</option>
                   </select>
@@ -443,10 +473,15 @@
               </div>
 
               <div style="margin-bottom: 10px;">
-                <label id="sandbox-db-query-label" style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">SQLite Sorgusu (SQL)</label>
-                <textarea id="sandbox-db-query" rows="2" style="width: 100%; padding: 8px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-family: monospace; font-size: 12px; resize: none; margin-bottom: 8px; outline: none; box-sizing: border-box;">SELECT * FROM users WHERE Aktif = 'Evet';</textarea>
+                <label id="sandbox-db-query-label"
+                  style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">SQLite Sorgusu
+                  (SQL)</label>
+                <textarea id="sandbox-db-query" rows="2"
+                  style="width: 100%; padding: 8px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-family: monospace; font-size: 12px; resize: none; margin-bottom: 8px; outline: none; box-sizing: border-box;">SELECT * FROM users WHERE Aktif = 'Evet';</textarea>
               </div>
-              <button class="btn" id="btn-sandbox-run-query" style="width: 100%; padding: 10px; background: var(--primary); border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; font-size: 12px; margin-bottom: 12px;">SQL Sorgusunu Yürüt</button>
+              <button class="btn" id="btn-sandbox-run-query"
+                style="width: 100%; padding: 10px; background: var(--primary); border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; font-size: 12px; margin-bottom: 12px;">SQL
+                Sorgusunu Yürüt</button>
             </div>
 
             <!-- JSON veya SQL Sonuç Alanı -->
@@ -454,18 +489,23 @@
               <div class="viewer-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <span id="sandbox-result-title">API Yanıtı (JSON):</span>
               </div>
-              <pre class="sandbox-output-pre" id="sandbox-result-pre"><code id="sandbox-result-output">// İstek sonuçları burada görüntülenecektir</code></pre>
+              <pre class="sandbox-output-pre"
+                id="sandbox-result-pre"><code id="sandbox-result-output">// İstek sonuçları burada görüntülenecektir</code></pre>
             </div>
 
             <!-- JSON Path Yardımcısı (Sadece REST Aktifken Görünür) -->
             <div id="sandbox-json-path-container" style="margin-bottom: 10px;">
               <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 6px;">
                 <div style="flex: 1;">
-                  <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">Düğüm Filtresi (JSON Path)</label>
-                  <input type="text" id="sandbox-json-path-input" placeholder="Örn: candidates.0.content.parts.0.text" style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 11px; outline: none; box-sizing: border-box;">
+                  <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 2px;">Düğüm
+                    Filtresi (JSON Path)</label>
+                  <input type="text" id="sandbox-json-path-input" placeholder="Örn: candidates.0.content.parts.0.text"
+                    style="width: 100%; padding: 6px; background: #0d1117; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 11px; outline: none; box-sizing: border-box;">
                 </div>
               </div>
-              <div style="background: rgba(20, 184, 166, 0.05); border: 1px solid rgba(20, 184, 166, 0.15); border-radius: 6px; padding: 6px; font-size: 10px; color: #14b8a6; font-family: monospace; word-break: break-all; min-height: 20px;" id="sandbox-json-path-result">
+              <div
+                style="background: rgba(20, 184, 166, 0.05); border: 1px solid rgba(20, 184, 166, 0.15); border-radius: 6px; padding: 6px; font-size: 10px; color: #14b8a6; font-family: monospace; word-break: break-all; min-height: 20px;"
+                id="sandbox-json-path-result">
                 // Seçilen yolun Clomosy.CLParseJSON karşılığı burada görünecektir
               </div>
             </div>
@@ -476,7 +516,8 @@
                 <span>Eşdeğer Clomosy Kodu:</span>
                 <button id="btn-sandbox-inject-code">Koda Ekle</button>
               </div>
-              <pre class="sandbox-output-pre" id="sandbox-clomosy-pre"><code id="sandbox-clomosy-code">// Clomosy Pascal karşılığı burada üretilecektir</code></pre>
+              <pre class="sandbox-output-pre"
+                id="sandbox-clomosy-pre"><code id="sandbox-clomosy-code">// Clomosy Pascal karşılığı burada üretilecektir</code></pre>
             </div>
 
             <!-- Konsol Terminal Çıktısı -->
@@ -496,16 +537,19 @@
         <div id="section-docs" class="sidebar-section">
           <div class="control-group">
             <h3>Doküman Kitaplığı</h3>
-            <p class="sandbox-desc">Clomosy fonksiyonlarını, olaylarını ve sınıflarını arayın. Koda hızlıca enjekte edin:</p>
+            <p class="sandbox-desc">Clomosy fonksiyonlarını, olaylarını ve sınıflarını arayın. Koda hızlıca enjekte
+              edin:</p>
             <div class="field-row" style="margin-bottom: 12px; display: block;">
               <div style="position: relative; width: 100%;">
-                <input type="text" id="docs-search-input" placeholder="Bileşen veya metot arayın... (Örn: Rest, GPS)" 
-                       style="width: 100%; padding: 8px 30px 8px 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: #fff; font-size: 13px; outline: none; box-sizing: border-box;">
-                <span style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #8b949e; pointer-events: none;">🔍</span>
+                <input type="text" id="docs-search-input" placeholder="Bileşen veya metot arayın... (Örn: Rest, GPS)"
+                  style="width: 100%; padding: 8px 30px 8px 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: #fff; font-size: 13px; outline: none; box-sizing: border-box;">
+                <span
+                  style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #8b949e; pointer-events: none;">🔍</span>
               </div>
             </div>
-            
-            <div id="docs-results-container" class="docs-results-scroll" style="max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 5px;">
+
+            <div id="docs-results-container" class="docs-results-scroll"
+              style="max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 5px;">
               <!-- Sonuçlar Javascript ile buraya dinamik dolacak -->
             </div>
           </div>
@@ -667,7 +711,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/keybinding-emacs.min.js"></script>
   <!-- SQL.js SQLite WebAssembly Library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
-  <script src="script.js?v=14"></script>
+  <script src="script.js?v=15"></script>
 </body>
 
 </html>

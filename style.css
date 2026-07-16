@@ -844,6 +844,19 @@ input[type="range"]::-webkit-slider-thumb:hover {
   z-index: 99999;
 }
 
+.clomosy-token-tooltip .tooltip-title {
+  font-weight: 600;
+  color: #818cf8;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.clomosy-token-tooltip .tooltip-desc {
+  color: #cbd5e1;
+  max-width: 250px;
+  white-space: normal;
+}
+
 /* Özel Footer Stilleri */
 .app-footer-custom {
   margin-top: 12px;
@@ -1577,13 +1590,16 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 [data-theme="light"] .toggle-switch .slider {
-  background: rgba(99, 102, 241, 0.05) !important;
-  border: 1.5px solid rgba(99, 102, 241, 0.35) !important;
+  background: rgba(99, 102, 241, 0.15) !important;
+  border: none !important;
 }
 
 [data-theme="light"] .toggle-switch input:checked + .slider {
   background: var(--primary) !important;
-  border-color: var(--primary) !important;
+}
+
+[data-theme="light"] .toggle-switch .slider::after {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 [data-theme="light"] .clomosy-token-tooltip {
@@ -1591,6 +1607,14 @@ input[type="range"]::-webkit-slider-thumb:hover {
   border-color: rgba(99, 102, 241, 0.35) !important;
   color: #1f2937 !important;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="light"] .clomosy-token-tooltip .tooltip-title {
+  color: var(--primary) !important;
+}
+
+[data-theme="light"] .clomosy-token-tooltip .tooltip-desc {
+  color: #374151 !important;
 }
 
 [data-theme="light"] .sandbox-output-pre {
