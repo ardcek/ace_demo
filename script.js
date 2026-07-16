@@ -6953,12 +6953,21 @@ if (document.readyState === "loading") {
 }
 
 // =======================================================
-// Yapay Zeka Kod Asistanı Modülü (AI Assistant Module)
+// Yapay Zeka Kod Asistanı Modülü (AI Assistant Module) - Sihirbaz Pop-Up Entegrasyonu
 // =======================================================
 (function () {
-  const apiKeyInput = document.getElementById("ai-api-key");
-  const saveKeyBtn = document.getElementById("btn-save-ai-key");
-  const keyStatus = document.getElementById("ai-key-status");
+  const mascot = document.getElementById("ai-wizard-mascot");
+  const bubble = document.getElementById("ai-wizard-bubble");
+  const popup = document.getElementById("ai-wizard-popup");
+  const closePopupBtn = document.getElementById("btn-close-ai-popup");
+
+  const keyView = document.getElementById("ai-popup-key-view");
+  const chatView = document.getElementById("ai-popup-chat-view");
+  const apiKeyInput = document.getElementById("ai-popup-api-key");
+  const saveKeyBtn = document.getElementById("btn-save-popup-key");
+  const changeKeyBtn = document.getElementById("btn-change-popup-key");
+  const keyStatus = document.getElementById("ai-popup-key-status");
+
   const chatMessages = document.getElementById("ai-chat-messages");
   const chatInput = document.getElementById("ai-chat-input");
   const sendMsgBtn = document.getElementById("btn-send-ai-msg");
@@ -6968,37 +6977,101 @@ if (document.readyState === "loading") {
   const presetOptimize = document.getElementById("btn-ai-optimize");
   const presetDocHelp = document.getElementById("btn-ai-dochelp");
 
-  // LocalStorage'dan API Anahtarını Yükle
-  function loadApiKey() {
+  // Sihirbaz Konuşma Cümleleri
+  const wizardPhrases = [
+    "Sihirli bir Clomosy projesi oluşturmaya hazır mısın? 🔮",
+    "Kodunun analiz edilmesini istersen bana tıkla! 💫",
+    "TClProButton ve TClProLabel bileşenlerini çok severim! 🎨",
+    "Hataları bulup yok etmek benim uzmanlık alanım. 🐛",
+    "Gemini gücüyle kodlarınıza sihir katıyorum! ✨",
+    "SQLite sorgularını optimize edebilirim! 💾",
+    "Mobil tasarım yaparken takıldığın bir şey var mı? 📱",
+    "Koduna açıklama eklemek için 'Kodu Açıkla' butonumu dene! 📚",
+    "Canlı çağrı (Sandbox) sekmesini inceledin mi? 📡"
+  ];
+
+  // Sürekli Konuşma Döngüsü (Her 15 saniyede bir 5 saniyeliğine konuşma balonu açılır)
+  function startWizardSpeech() {
+    setInterval(() => {
+      // Eğer sohbet penceresi açıksa konuşma balonunu gösterme
+      if (popup && !popup.classList.contains("hidden")) return;
+
+      const randomPhrase = wizardPhrases[Math.floor(Math.random() * wizardPhrases.length)];
+      bubble.innerText = randomPhrase;
+      bubble.classList.add("visible");
+
+      setTimeout(() => {
+        bubble.classList.remove("visible");
+      }, 5500);
+    }, 15000);
+  }
+
+  // API Anahtarı Durumunu Güncelle
+  function updateKeyStatus() {
     const savedKey = localStorage.getItem("clomosy_gemini_api_key");
     if (savedKey) {
-      apiKeyInput.value = savedKey;
-      keyStatus.innerText = "Kayıtlı";
-      keyStatus.className = "success";
+      keyStatus.innerText = "API Key: Aktif";
+      keyStatus.style.color = "#10b981";
     } else {
-      keyStatus.innerText = "Anahtar Yok";
-      keyStatus.className = "warning";
+      keyStatus.innerText = "API Key: Girilmedi";
+      keyStatus.style.color = "#f59e0b";
     }
   }
 
-  // API Anahtarını Kaydet
+  // Popup Görünümlerini Yönet
+  function togglePopupView() {
+    const savedKey = localStorage.getItem("clomosy_gemini_api_key");
+    if (savedKey) {
+      keyView.classList.add("hidden");
+      chatView.classList.remove("hidden");
+    } else {
+      keyView.classList.remove("hidden");
+      chatView.classList.add("hidden");
+    }
+  }
+
+  // Mascot Tıklama Event'i
+  if (mascot) {
+    mascot.addEventListener("click", function () {
+      bubble.classList.remove("visible");
+      popup.classList.toggle("hidden");
+      if (!popup.classList.contains("hidden")) {
+        togglePopupView();
+        updateKeyStatus();
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+    });
+  }
+
+  // Kapat Butonu
+  if (closePopupBtn) {
+    closePopupBtn.addEventListener("click", function () {
+      popup.classList.add("hidden");
+    });
+  }
+
+  // API Anahtarını Kaydetme
   if (saveKeyBtn) {
     saveKeyBtn.addEventListener("click", function () {
       const key = apiKeyInput.value.trim();
       if (key) {
         localStorage.setItem("clomosy_gemini_api_key", key);
-        keyStatus.innerText = "Kaydedildi!";
-        keyStatus.className = "success";
+        apiKeyInput.value = "";
+        togglePopupView();
+        updateKeyStatus();
         logToConsole("Gemini API Anahtarı başarıyla kaydedildi.", "system-msg");
-        setTimeout(() => {
-          keyStatus.innerText = "Kayıtlı";
-        }, 2000);
-      } else {
-        localStorage.removeItem("clomosy_gemini_api_key");
-        keyStatus.innerText = "Silindi";
-        keyStatus.className = "warning";
-        logToConsole("Gemini API Anahtarı silindi.", "system-msg");
+        appendMessage("Sistem", "API anahtarınız başarıyla tanımlandı! Artık sohbet edebilirsiniz. 🔮", "bot");
       }
+    });
+  }
+
+  // API Anahtarını Değiştirme
+  if (changeKeyBtn) {
+    changeKeyBtn.addEventListener("click", function () {
+      const savedKey = localStorage.getItem("clomosy_gemini_api_key");
+      apiKeyInput.value = savedKey || "";
+      chatView.classList.add("hidden");
+      keyView.classList.remove("hidden");
     });
   }
 
@@ -7032,7 +7105,7 @@ if (document.readyState === "loading") {
     typingIndicator = document.createElement("div");
     typingIndicator.className = "ai-msg bot";
     typingIndicator.innerHTML = `
-      <div class="msg-sender">Clomosy AI Asistanı</div>
+      <div class="msg-sender">AI Sihirbazı</div>
       <div class="ai-typing-indicator">
         <span></span>
         <span></span>
@@ -7098,13 +7171,7 @@ if (document.readyState === "loading") {
   async function askGemini(promptText) {
     const savedKey = localStorage.getItem("clomosy_gemini_api_key");
     if (!savedKey) {
-      // API Anahtarı girilmemişse örnek simülasyon cevabı döndür
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          let simulated = "API Anahtarı bulunamadı. Lütfen üstteki alana geçerli bir **Gemini API Anahtarı** girin.\n\nİşte asistanın Clomosy projeleri için üretebileceği örnek bir şablon:\n```pascal\nvar\n  MyForm: TclForm;\n  btn: TClProButton;\n{\n  MyForm = TclForm.Create(self);\n  btn = MyForm.AddNewProButton(MyForm, 'btn', 'Merhaba Clomosy');\n  MyForm.Run;\n}\n```";
-          resolve(simulated);
-        }, 1500);
-      });
+      return "API Anahtarı bulunamadı.";
     }
 
     try {
@@ -7160,7 +7227,7 @@ if (document.readyState === "loading") {
 
     const response = await askGemini(text);
     hideTypingIndicator();
-    appendMessage("Clomosy AI Asistanı", response, "bot");
+    appendMessage("AI Sihirbazı", response, "bot");
   }
 
   if (sendMsgBtn) {
@@ -7181,14 +7248,14 @@ if (document.readyState === "loading") {
     presetExplain.addEventListener("click", async function () {
       const code = editor.getValue();
       if (!code.trim()) {
-        appendMessage("Clomosy AI Asistanı", "Editörde açıklanacak kod bulunamadı.", "bot");
+        appendMessage("AI Sihirbazı", "Editörde açıklanacak kod bulunamadı.", "bot");
         return;
       }
       appendMessage("Siz", "Bu kodu açıklar mısın?", "user");
       showTypingIndicator();
       const response = await askGemini(`Lütfen şu Clomosy TRObject kodunu adım adım açıkla:\n\n\`\`\`pascal\n${code}\n\`\`\``);
       hideTypingIndicator();
-      appendMessage("Clomosy AI Asistanı", response, "bot");
+      appendMessage("AI Sihirbazı", response, "bot");
     });
   }
 
@@ -7196,14 +7263,14 @@ if (document.readyState === "loading") {
     presetFindBugs.addEventListener("click", async function () {
       const code = editor.getValue();
       if (!code.trim()) {
-        appendMessage("Clomosy AI Asistanı", "Editörde analiz edilecek kod bulunamadı.", "bot");
+        appendMessage("AI Sihirbazı", "Editörde analiz edilecek kod bulunamadı.", "bot");
         return;
       }
       appendMessage("Siz", "Koddaki hataları ayıkla.", "user");
       showTypingIndicator();
       const response = await askGemini(`Şu Clomosy kodundaki olası sözdizimi (syntax) veya mantıksal hataları bul, açıkla ve düzeltilmiş temiz kodu ver:\n\n\`\`\`pascal\n${code}\n\`\`\``);
       hideTypingIndicator();
-      appendMessage("Clomosy AI Asistanı", response, "bot");
+      appendMessage("AI Sihirbazı", response, "bot");
     });
   }
 
@@ -7211,14 +7278,14 @@ if (document.readyState === "loading") {
     presetOptimize.addEventListener("click", async function () {
       const code = editor.getValue();
       if (!code.trim()) {
-        appendMessage("Clomosy AI Asistanı", "Editörde optimize edilecek kod bulunamadı.", "bot");
+        appendMessage("AI Sihirbazı", "Editörde optimize edilecek kod bulunamadı.", "bot");
         return;
       }
       appendMessage("Siz", "Bu kodu optimize et.", "user");
       showTypingIndicator();
       const response = await askGemini(`Şu Clomosy kodunu performans ve okunabilirlik açısından optimize et, yaptığın değişiklikleri açıkla ve kod bloğunu ver:\n\n\`\`\`pascal\n${code}\n\`\`\``);
       hideTypingIndicator();
-      appendMessage("Clomosy AI Asistanı", response, "bot");
+      appendMessage("AI Sihirbazı", response, "bot");
     });
   }
 
@@ -7226,23 +7293,22 @@ if (document.readyState === "loading") {
     presetDocHelp.addEventListener("click", async function () {
       let selected = editor.getSelectedText().trim();
       if (!selected) {
-        // İmlecin altındaki kelimeyi seçmeyi dene
         const pos = editor.getCursorPosition();
         selected = editor.session.getWordRange(pos.row, pos.column);
         selected = editor.session.getTextRange(selected).trim();
       }
       if (!selected) {
-        appendMessage("Clomosy AI Asistanı", "Yardım almak istediğiniz metodu/sınıfı editörde seçin veya imleci üzerine getirin.", "bot");
+        appendMessage("AI Sihirbazı", "Yardım almak istediğiniz metodu/sınıfı editörde seçin veya imleci üzerine getirin.", "bot");
         return;
       }
       appendMessage("Siz", `"${selected}" kullanım yardımı`, "user");
       showTypingIndicator();
       const response = await askGemini(`Clomosy programlamada "${selected}" bileşeni, metodu veya sabiti ne işe yarar? Nasıl kullanılır? Kısa bir kod örneğiyle açıkla.`);
       hideTypingIndicator();
-      appendMessage("Clomosy AI Asistanı", response, "bot");
+      appendMessage("AI Sihirbazı", response, "bot");
     });
   }
 
-  // Başlangıçta anahtarı yükle
-  loadApiKey();
+  // İlk tetiklemeler
+  startWizardSpeech();
 })();

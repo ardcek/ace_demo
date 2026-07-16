@@ -2098,4 +2098,185 @@ input[type="range"]::-webkit-slider-thumb:hover {
   40% { transform: scale(1.0); }
 }
 
+/* =======================================================
+   Floating AI Wizard Mascot Widget Styles
+   ======================================================= */
+#ai-wizard-widget {
+  position: fixed;
+  bottom: 25px;
+  right: 25px;
+  z-index: 10000;
+  font-family: var(--font-main);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+#ai-wizard-mascot {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: var(--bg-panel);
+  border: 2.5px solid var(--primary);
+  box-shadow: 0 8px 30px rgba(99, 102, 241, 0.45);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+#ai-wizard-mascot:hover {
+  transform: scale(1.1) rotate(6deg);
+  box-shadow: 0 12px 35px rgba(99, 102, 241, 0.6);
+}
+
+#ai-wizard-mascot img {
+  width: 85%;
+  height: 85%;
+  object-fit: contain;
+}
+
+#ai-wizard-bubble {
+  position: absolute;
+  bottom: 85px;
+  right: 10px;
+  width: 210px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 11px;
+  color: var(--text-main);
+  box-shadow: var(--shadow-main);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: all 0.3s ease;
+  pointer-events: none;
+  line-height: 1.4;
+}
+
+#ai-wizard-bubble.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+#ai-wizard-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  right: 28px;
+  width: 10px;
+  height: 10px;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  transform: rotate(45deg);
+}
+
+[data-theme="light"] #ai-wizard-bubble {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.08);
+  color: #1f2937;
+}
+
+[data-theme="light"] #ai-wizard-bubble::after {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+#ai-wizard-popup {
+  position: absolute;
+  bottom: 85px;
+  right: 0;
+  width: 330px;
+  background: var(--bg-panel);
+  border: 1.5px solid var(--border-active);
+  border-radius: 14px;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+#ai-wizard-popup.hidden {
+  opacity: 0;
+  transform: translateY(25px) scale(0.94);
+  pointer-events: none;
+}
+
+[data-theme="light"] #ai-wizard-popup {
+  background: #ffffff;
+  border-color: var(--primary);
+  box-shadow: 0 15px 45px rgba(99, 102, 241, 0.2);
+}
+
+.ai-popup-header {
+  background: rgba(99, 102, 241, 0.16);
+  border-bottom: 1px solid var(--border-color);
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+[data-theme="light"] .ai-popup-header {
+  background: rgba(99, 102, 241, 0.08);
+  color: #1f2937;
+}
+
+#btn-close-ai-popup {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 22px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
+  transition: color 0.15s;
+}
+
+#btn-close-ai-popup:hover {
+  color: #ef4444;
+}
+
+.ai-popup-body {
+  display: flex;
+  flex-direction: column;
+  height: 420px;
+}
+
+.ai-popup-body.hidden {
+  display: none;
+}
+
+.ai-popup-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="light"] .ai-popup-presets {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+
 
