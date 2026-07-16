@@ -36,19 +36,51 @@ if (editorContainer) {
     editorContainer.classList.remove("drag-over");
     
     try {
-      const code = e.dataTransfer.getData("text/plain");
+      let code = e.dataTransfer.getData("text/plain");
       if (code) {
         const position = editor.renderer.screenToTextCoordinates(e.clientX, e.clientY);
         if (position) {
           const lineContent = editor.session.getLine(position.row);
           const isLineEmpty = !lineContent || lineContent.trim().length === 0;
           
+          let codeToInsert = code;
+          const cleanCode = code.trim();
+          let hasLeadingVar = false;
+          let codeWithoutVar = code;
+
+          // Eğer kod "var" ile başlıyorsa ve drop hedefinin çevresinde zaten "var" varsa
+          if (cleanCode.toLowerCase().startsWith("var")) {
+            hasLeadingVar = true;
+            const match = code.match(/^\s*var\s*\r?\n?/i);
+            if (match) {
+              codeWithoutVar = code.substring(match[0].length);
+            }
+          }
+
+          const targetLineTrimmed = lineContent ? lineContent.trim().toLowerCase() : "";
+          let isPrevVar = false;
+          let prevRow = position.row - 1;
+          while (prevRow >= 0) {
+            const prevLine = editor.session.getLine(prevRow).trim().toLowerCase();
+            if (prevLine.length > 0) {
+              if (prevLine === "var") {
+                isPrevVar = true;
+              }
+              break;
+            }
+            prevRow--;
+          }
+
+          if (hasLeadingVar && (targetLineTrimmed === "var" || isPrevVar)) {
+            codeToInsert = codeWithoutVar;
+          }
+
           if (!isLineEmpty) {
             // Eğer satırda kod/yazı varsa, sürüklenen kodu bir alt satıra yeni bir satır olarak ekle
-            editor.session.insert({ row: position.row, column: lineContent.length }, "\n" + code);
+            editor.session.insert({ row: position.row, column: lineContent.length }, "\n" + codeToInsert);
           } else {
             // Satır boşsa doğrudan o satıra ekle
-            editor.session.insert({ row: position.row, column: 0 }, code);
+            editor.session.insert({ row: position.row, column: 0 }, codeToInsert);
           }
           
           editor.focus();
