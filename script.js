@@ -7292,7 +7292,17 @@ if (document.readyState === "loading") {
       return data.candidates[0].content.parts[0].text;
     } catch (error) {
       console.error("Gemini API Hatası:", error);
-      return `Hata oluştu: ${error.message}. Lütfen API anahtarınızı kontrol edin.`;
+      const errMsg = error.message ? error.message.toLowerCase() : "";
+      
+      if (errMsg.includes("quota") || errMsg.includes("limit") || errMsg.includes("rate") || errMsg.includes("exceeded")) {
+        return "Oops! Galiba Gemini ücretsiz katman kullanım kotanız veya istek limitiniz doldu. 🔮 Lütfen kısa bir süre (yaklaşık 1 dakika) bekleyip tekrar deneyin ya da farklı bir API anahtarı girin.";
+      }
+      
+      if (errMsg.includes("key") || errMsg.includes("invalid") || errMsg.includes("not found") || errMsg.includes("api_key")) {
+        return "Girdiğiniz Gemini API anahtarı geçersiz veya hatalı görünüyor. 🔑 Lütfen alt kısımdaki 'Değiştir' linkine basarak anahtarınızı kontrol edin ve doğru girdiğinizden emin olun.";
+      }
+      
+      return "Oops! Sunucuyla bağlantı kurulurken beklenmedik bir durum oluştu. 📡 Lütfen internet bağlantınızı kontrol edip kısa bir süre sonra tekrar deneyin.";
     }
   }
 

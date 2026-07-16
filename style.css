@@ -1904,6 +1904,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 .ai-chat-messages {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -1913,11 +1914,14 @@ input[type="range"]::-webkit-slider-thumb:hover {
 .ai-msg {
   display: flex;
   flex-direction: column;
-  max-width: 90%;
+  max-width: 95%;
   padding: 8px 10px;
   border-radius: 8px;
   font-size: 12px;
   line-height: 1.4;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 
 .ai-msg.user {
@@ -1969,6 +1973,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
   overflow-x: auto;
   margin: 6px 0;
   position: relative;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 [data-theme="light"] .ai-msg pre {
