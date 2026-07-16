@@ -4601,6 +4601,9 @@ document.querySelectorAll(".activity-btn").forEach(btn => {
     } else if (tabName === "docs") {
       titleText.innerText = "Doküman Kitaplığı";
       headerIcon.innerHTML = `<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>`;
+    } else if (tabName === "ai") {
+      titleText.innerText = "AI Kod Asistanı";
+      headerIcon.innerHTML = `<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z" fill="currentColor"></path>`;
     } else {
       titleText.innerText = "API Sandbox";
       headerIcon.innerHTML = `<polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline>`;
@@ -6948,3 +6951,298 @@ if (document.readyState === "loading") {
 } else {
   initAppOnLoad();
 }
+
+// =======================================================
+// Yapay Zeka Kod Asistanı Modülü (AI Assistant Module)
+// =======================================================
+(function () {
+  const apiKeyInput = document.getElementById("ai-api-key");
+  const saveKeyBtn = document.getElementById("btn-save-ai-key");
+  const keyStatus = document.getElementById("ai-key-status");
+  const chatMessages = document.getElementById("ai-chat-messages");
+  const chatInput = document.getElementById("ai-chat-input");
+  const sendMsgBtn = document.getElementById("btn-send-ai-msg");
+
+  const presetExplain = document.getElementById("btn-ai-explain");
+  const presetFindBugs = document.getElementById("btn-ai-findbugs");
+  const presetOptimize = document.getElementById("btn-ai-optimize");
+  const presetDocHelp = document.getElementById("btn-ai-dochelp");
+
+  // LocalStorage'dan API Anahtarını Yükle
+  function loadApiKey() {
+    const savedKey = localStorage.getItem("clomosy_gemini_api_key");
+    if (savedKey) {
+      apiKeyInput.value = savedKey;
+      keyStatus.innerText = "Kayıtlı";
+      keyStatus.className = "success";
+    } else {
+      keyStatus.innerText = "Anahtar Yok";
+      keyStatus.className = "warning";
+    }
+  }
+
+  // API Anahtarını Kaydet
+  if (saveKeyBtn) {
+    saveKeyBtn.addEventListener("click", function () {
+      const key = apiKeyInput.value.trim();
+      if (key) {
+        localStorage.setItem("clomosy_gemini_api_key", key);
+        keyStatus.innerText = "Kaydedildi!";
+        keyStatus.className = "success";
+        logToConsole("Gemini API Anahtarı başarıyla kaydedildi.", "system-msg");
+        setTimeout(() => {
+          keyStatus.innerText = "Kayıtlı";
+        }, 2000);
+      } else {
+        localStorage.removeItem("clomosy_gemini_api_key");
+        keyStatus.innerText = "Silindi";
+        keyStatus.className = "warning";
+        logToConsole("Gemini API Anahtarı silindi.", "system-msg");
+      }
+    });
+  }
+
+  // Mesaj Ekleme Yardımcısı
+  function appendMessage(sender, text, type) {
+    const msgDiv = document.createElement("div");
+    msgDiv.className = `ai-msg ${type}`;
+    
+    const senderDiv = document.createElement("div");
+    senderDiv.className = "msg-sender";
+    senderDiv.innerText = sender;
+    msgDiv.appendChild(senderDiv);
+
+    const textDiv = document.createElement("div");
+    textDiv.className = "msg-body-content";
+    if (type === "bot") {
+      textDiv.innerHTML = formatAIResponse(text);
+    } else {
+      textDiv.innerText = text;
+    }
+    msgDiv.appendChild(textDiv);
+
+    chatMessages.appendChild(msgDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  // Yazıyor Göstergesi (Loading Indicator)
+  let typingIndicator = null;
+  function showTypingIndicator() {
+    if (typingIndicator) return;
+    typingIndicator = document.createElement("div");
+    typingIndicator.className = "ai-msg bot";
+    typingIndicator.innerHTML = `
+      <div class="msg-sender">Clomosy AI Asistanı</div>
+      <div class="ai-typing-indicator">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    `;
+    chatMessages.appendChild(typingIndicator);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function hideTypingIndicator() {
+    if (typingIndicator && typingIndicator.parentNode) {
+      typingIndicator.parentNode.removeChild(typingIndicator);
+      typingIndicator = null;
+    }
+  }
+
+  // Markdown Kod Yapısı ve Formatlayıcı
+  function formatAIResponse(text) {
+    let safeText = text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+    const codeBlockRegex = /```(?:[a-zA-Z]*)\n([\s\S]*?)```/g;
+    safeText = safeText.replace(codeBlockRegex, function (match, code) {
+      const uniqueId = "ai-code-" + Math.random().toString(36).substr(2, 9);
+      const encodedCode = btoa(unescape(encodeURIComponent(code.trim())));
+      return `
+        <pre><code id="${uniqueId}">${code.trim()}</code></pre>
+        <div class="ai-code-actions">
+          <button class="btn-ai-action" onclick="copyAICode('${uniqueId}')">Kopyala</button>
+          <button class="btn-ai-action" onclick="injectAICode('${encodedCode}')">Editöre Aktar</button>
+        </div>
+      `;
+    });
+
+    safeText = safeText.replace(/\n\n/g, "<br><br>").replace(/\n/g, "<br>");
+    return safeText;
+  }
+
+  // Global Metotlar (HTML onclick çağrıları için)
+  window.copyAICode = function (id) {
+    const codeEl = document.getElementById(id);
+    if (codeEl) {
+      navigator.clipboard.writeText(codeEl.innerText).then(() => {
+        logToConsole("Kod panoya kopyalandı.", "system-msg");
+      });
+    }
+  };
+
+  window.injectAICode = function (encodedCode) {
+    try {
+      const code = decodeURIComponent(escape(atob(encodedCode)));
+      editor.insert(code);
+      logToConsole("Yapay zeka kodu imleç konumuna enjekte edildi.", "system-msg");
+    } catch (e) {
+      console.error("Kod enjeksiyonu hatası:", e);
+    }
+  };
+
+  // Gemini API İsteği Gönderimi
+  async function askGemini(promptText) {
+    const savedKey = localStorage.getItem("clomosy_gemini_api_key");
+    if (!savedKey) {
+      // API Anahtarı girilmemişse örnek simülasyon cevabı döndür
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          let simulated = "API Anahtarı bulunamadı. Lütfen üstteki alana geçerli bir **Gemini API Anahtarı** girin.\n\nİşte asistanın Clomosy projeleri için üretebileceği örnek bir şablon:\n```pascal\nvar\n  MyForm: TclForm;\n  btn: TClProButton;\n{\n  MyForm = TclForm.Create(self);\n  btn = MyForm.AddNewProButton(MyForm, 'btn', 'Merhaba Clomosy');\n  MyForm.Run;\n}\n```";
+          resolve(simulated);
+        }, 1500);
+      });
+    }
+
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${savedKey}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: promptText,
+                  },
+                ],
+              },
+            ],
+            systemInstruction: {
+              parts: [
+                {
+                  text: "Sen Clomosy AI Kod Asistanısın. Clomosy projelerinde TRObject (Delphi/Pascal tabanlı) yazılım dili kullanılır. Yanıtlarında Clomosy TRObject pascal syntax kurallarına ve kütüphanelerine sıkı sıkıya bağlı kalmalısın. Clomosy'de {} blok parantezleri kullanılır, end yerine } tercih edilir. Değişken tanımlamaları var bloğu altındadır. Türkçe cevap vermelisin. Eğer kod üreteceksen mutlaka ```pascal ... ``` bloğu içinde ver.",
+                },
+              ],
+            },
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error?.message || "HTTP İstek Hatası");
+      }
+
+      const data = await response.json();
+      return data.candidates[0].content.parts[0].text;
+    } catch (error) {
+      console.error("Gemini API Hatası:", error);
+      return `Hata oluştu: ${error.message}. Lütfen API anahtarınızı kontrol edin.`;
+    }
+  }
+
+  // Mesaj Gönderme Tetikleyicisi
+  async function handleSend() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+
+    chatInput.value = "";
+    appendMessage("Siz", text, "user");
+    showTypingIndicator();
+
+    const response = await askGemini(text);
+    hideTypingIndicator();
+    appendMessage("Clomosy AI Asistanı", response, "bot");
+  }
+
+  if (sendMsgBtn) {
+    sendMsgBtn.addEventListener("click", handleSend);
+  }
+
+  if (chatInput) {
+    chatInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+  }
+
+  // Preset Eventleri
+  if (presetExplain) {
+    presetExplain.addEventListener("click", async function () {
+      const code = editor.getValue();
+      if (!code.trim()) {
+        appendMessage("Clomosy AI Asistanı", "Editörde açıklanacak kod bulunamadı.", "bot");
+        return;
+      }
+      appendMessage("Siz", "Bu kodu açıklar mısın?", "user");
+      showTypingIndicator();
+      const response = await askGemini(`Lütfen şu Clomosy TRObject kodunu adım adım açıkla:\n\n\`\`\`pascal\n${code}\n\`\`\``);
+      hideTypingIndicator();
+      appendMessage("Clomosy AI Asistanı", response, "bot");
+    });
+  }
+
+  if (presetFindBugs) {
+    presetFindBugs.addEventListener("click", async function () {
+      const code = editor.getValue();
+      if (!code.trim()) {
+        appendMessage("Clomosy AI Asistanı", "Editörde analiz edilecek kod bulunamadı.", "bot");
+        return;
+      }
+      appendMessage("Siz", "Koddaki hataları ayıkla.", "user");
+      showTypingIndicator();
+      const response = await askGemini(`Şu Clomosy kodundaki olası sözdizimi (syntax) veya mantıksal hataları bul, açıkla ve düzeltilmiş temiz kodu ver:\n\n\`\`\`pascal\n${code}\n\`\`\``);
+      hideTypingIndicator();
+      appendMessage("Clomosy AI Asistanı", response, "bot");
+    });
+  }
+
+  if (presetOptimize) {
+    presetOptimize.addEventListener("click", async function () {
+      const code = editor.getValue();
+      if (!code.trim()) {
+        appendMessage("Clomosy AI Asistanı", "Editörde optimize edilecek kod bulunamadı.", "bot");
+        return;
+      }
+      appendMessage("Siz", "Bu kodu optimize et.", "user");
+      showTypingIndicator();
+      const response = await askGemini(`Şu Clomosy kodunu performans ve okunabilirlik açısından optimize et, yaptığın değişiklikleri açıkla ve kod bloğunu ver:\n\n\`\`\`pascal\n${code}\n\`\`\``);
+      hideTypingIndicator();
+      appendMessage("Clomosy AI Asistanı", response, "bot");
+    });
+  }
+
+  if (presetDocHelp) {
+    presetDocHelp.addEventListener("click", async function () {
+      let selected = editor.getSelectedText().trim();
+      if (!selected) {
+        // İmlecin altındaki kelimeyi seçmeyi dene
+        const pos = editor.getCursorPosition();
+        selected = editor.session.getWordRange(pos.row, pos.column);
+        selected = editor.session.getTextRange(selected).trim();
+      }
+      if (!selected) {
+        appendMessage("Clomosy AI Asistanı", "Yardım almak istediğiniz metodu/sınıfı editörde seçin veya imleci üzerine getirin.", "bot");
+        return;
+      }
+      appendMessage("Siz", `"${selected}" kullanım yardımı`, "user");
+      showTypingIndicator();
+      const response = await askGemini(`Clomosy programlamada "${selected}" bileşeni, metodu veya sabiti ne işe yarar? Nasıl kullanılır? Kısa bir kod örneğiyle açıkla.`);
+      hideTypingIndicator();
+      appendMessage("Clomosy AI Asistanı", response, "bot");
+    });
+  }
+
+  // Başlangıçta anahtarı yükle
+  loadApiKey();
+})();

@@ -11,7 +11,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 
 <body>
@@ -61,6 +61,13 @@
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+        </button>
+        <button class="activity-btn conditional-btn" data-tab="ai" title="Yapay Zeka Kod Asistanı (AI Assistant)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z"/>
+            <path d="m5 3 1 2.5L8.5 6 6 7 5 9.5 4 7 1.5 6 4 5.5Z"/>
+            <path d="m19 17 1 2.5 2.5.5-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z"/>
           </svg>
         </button>
       </div>
@@ -554,6 +561,55 @@
             </div>
           </div>
         </div>
+
+        <!-- 5. YAPAY ZEKA KOD ASİSTANI (AI ASSISTANT) PANELİ -->
+        <div id="section-ai" class="sidebar-section">
+          <div class="control-group ai-group">
+            <h3>AI Kod Asistanı</h3>
+            <p class="sandbox-desc">Gemini ile kodunuzu analiz edin, hata ayıklayın veya Clomosy Pascal kodu yazdırın:</p>
+            
+            <!-- API Key Configuration Area -->
+            <div class="ai-key-config">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label for="ai-api-key" style="font-size: 11px; color: var(--text-muted);">Gemini API Anahtarı</label>
+                <span id="ai-key-status" style="font-size: 10px; font-weight: 500;"></span>
+              </div>
+              <div style="display: flex; gap: 6px;">
+                <input type="password" id="ai-api-key" placeholder="API Anahtarınızı yapıştırın..." style="flex: 1; padding: 6px; font-size: 11px; outline: none; border-radius: 4px; border: 1px solid var(--border-color); background: rgba(0, 0, 0, 0.2); color: #fff;">
+                <button id="btn-save-ai-key" style="padding: 4px 10px; font-size: 11px; font-weight: 600; border-radius: 4px; cursor: pointer; border: 1px solid var(--primary); background: var(--primary); color: #fff;">Kaydet</button>
+              </div>
+            </div>
+
+            <!-- Preset Hızlı Eylemler -->
+            <div class="ai-presets" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; margin-top: 10px;">
+              <button class="btn btn-ai-preset" id="btn-ai-explain" title="Aktif editördeki kodu açıklar">Kodu Açıkla</button>
+              <button class="btn btn-ai-preset" id="btn-ai-findbugs" title="Aktif koddaki mantıal hataları bulur">Hata Ayıkla</button>
+              <button class="btn btn-ai-preset" id="btn-ai-optimize" title="Kodu optimize eder ve hızlandırır">Optimize Et</button>
+              <button class="btn btn-ai-preset" id="btn-ai-dochelp" title="Seçilen kelimenin Clomosy kullanımı hakkında bilgi verir">Metot Yardımı</button>
+            </div>
+
+            <!-- Sohbet Alanı -->
+            <div class="ai-chat-box">
+              <div class="ai-chat-messages" id="ai-chat-messages">
+                <div class="ai-msg bot">
+                  <div class="msg-sender">Clomosy AI Asistanı</div>
+                  <div class="msg-text">Merhaba! Size Clomosy mobil veya web projelerinizde yardımcı olmaya hazırım. Kod açıklama, hata bulma veya yeni bileşen oluşturma eylemlerini hızlıca test edebilir veya buraya doğrudan sorunuzu yazabilirsiniz.</div>
+                </div>
+              </div>
+              
+              <!-- Input Bar -->
+              <div class="ai-chat-input-bar">
+                <textarea id="ai-chat-input" placeholder="Bir soru sorun... (örn: SQLite bağlantısı nasıl yapılır?)" rows="2"></textarea>
+                <button id="btn-send-ai-msg" title="Gönder">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Sağ Panel: Ace Editörünü içeren IDE Penceresi -->
@@ -711,7 +767,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/keybinding-emacs.min.js"></script>
   <!-- SQL.js SQLite WebAssembly Library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
-  <script src="script.js?v=15"></script>
+  <script src="script.js?v=16"></script>
 </body>
 
 </html>

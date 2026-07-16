@@ -1830,3 +1830,272 @@ input[type="range"]::-webkit-slider-thumb:hover {
   background: rgba(0, 0, 0, 0.12);
 }
 
+/* =======================================================
+   Yapay Zeka Kod Asistanı Paneli (AI Assistant) Stilleri
+   ======================================================= */
+.ai-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-key-config {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+
+[data-theme="light"] .ai-key-config {
+  background: rgba(0, 0, 0, 0.02);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+#ai-key-status.success {
+  color: #10b981;
+}
+
+#ai-key-status.warning {
+  color: #f59e0b;
+}
+
+.btn-ai-preset {
+  background: rgba(99, 102, 241, 0.1) !important;
+  border: 1px solid rgba(99, 102, 241, 0.2) !important;
+  color: var(--primary) !important;
+  font-size: 11px !important;
+  padding: 6px 4px !important;
+  border-radius: 6px !important;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.btn-ai-preset:hover {
+  background: var(--primary) !important;
+  color: #ffffff !important;
+  border-color: var(--primary) !important;
+}
+
+[data-theme="light"] .btn-ai-preset {
+  background: rgba(99, 102, 241, 0.06) !important;
+  border-color: rgba(99, 102, 241, 0.25) !important;
+}
+
+.ai-chat-box {
+  display: flex;
+  flex-direction: column;
+  height: 380px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+[data-theme="light"] .ai-chat-box {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.ai-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 90%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.ai-msg.user {
+  align-self: flex-end;
+  background: var(--primary);
+  color: #fff;
+}
+
+.ai-msg.bot {
+  align-self: flex-start;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+}
+
+.msg-sender {
+  font-size: 9px;
+  font-weight: 600;
+  opacity: 0.8;
+  margin-bottom: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.ai-msg.bot .msg-sender {
+  color: #a5b4fc;
+}
+
+[data-theme="light"] .ai-msg.bot {
+  background: #f3f4f6 !important;
+  border-color: rgba(0, 0, 0, 0.06) !important;
+  color: #1f2937 !important;
+}
+
+[data-theme="light"] .ai-msg.bot .msg-sender {
+  color: var(--primary) !important;
+}
+
+[data-theme="light"] .ai-msg.user {
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+.ai-msg pre {
+  background: #090a0f !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 6px;
+  padding: 8px;
+  overflow-x: auto;
+  margin: 6px 0;
+  position: relative;
+}
+
+[data-theme="light"] .ai-msg pre {
+  background: #f9fafb !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+.ai-msg code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #a5d6ff !important;
+}
+
+[data-theme="light"] .ai-msg code {
+  color: #0969da !important;
+}
+
+.ai-code-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  justify-content: flex-end;
+}
+
+.btn-ai-action {
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  color: #c7d2fe;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-ai-action:hover {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+[data-theme="light"] .btn-ai-action {
+  background: rgba(99, 102, 241, 0.08) !important;
+  border-color: rgba(99, 102, 241, 0.2) !important;
+  color: var(--primary) !important;
+}
+
+[data-theme="light"] .btn-ai-action:hover {
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+.ai-chat-input-bar {
+  display: flex;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  border-top: 1px solid var(--border-color);
+  gap: 6px;
+  align-items: center;
+}
+
+[data-theme="light"] .ai-chat-input-bar {
+  background: #f9fafb;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.ai-chat-input-bar textarea {
+  flex: 1;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 6px;
+  font-size: 12px;
+  color: #fff;
+  resize: none;
+  outline: none;
+  height: 32px;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+[data-theme="light"] .ai-chat-input-bar textarea {
+  background: #ffffff !important;
+  color: #1f2937 !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+#btn-send-ai-msg {
+  width: 32px;
+  height: 32px;
+  background: var(--primary);
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+#btn-send-ai-msg:hover {
+  background: var(--primary-hover);
+}
+
+.ai-typing-indicator {
+  display: flex;
+  gap: 4px;
+  padding: 4px 8px;
+  align-items: center;
+}
+
+.ai-typing-indicator span {
+  width: 6px;
+  height: 6px;
+  background: var(--text-muted);
+  border-radius: 50%;
+  animation: ai-bounce 1.4s infinite ease-in-out both;
+}
+
+.ai-typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+.ai-typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes ai-bounce {
+  0%, 80%, 100% { transform: scale(0); }
+  40% { transform: scale(1.0); }
+}
+
+
