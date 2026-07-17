@@ -356,15 +356,7 @@ let currentActiveFile = null; // Başlangıçta hiçbir dosya açık değil
 let currentActiveTabId = null; // Aktif sekme kimliği (pascal_17189... vb.)
 
 // Başlangıç sekmeleri listesi
-let openTabs = [
-  { id: "pascal", label: "mainCode.tro", fileType: "pascal" },
-  { id: "javascript", label: "script.js", fileType: "javascript" },
-  { id: "html", label: "index.html", fileType: "html" },
-  { id: "css", label: "style.css", fileType: "css" },
-  { id: "python", label: "main.py", fileType: "python" },
-  { id: "json", label: "package.json", fileType: "json" },
-  { id: "sql", label: "queries.sql", fileType: "sql" }
-];
+let openTabs = [];
 
 // --- Otomatik Kaydetme ve Geri Yükleme Sistemi (Session Persistence) ---
 function saveEditorSessionState() {
@@ -553,6 +545,20 @@ function loadEditorSessionState() {
   try {
     const sessionData = JSON.parse(rawData);
     if (!sessionData || !sessionData.filesState) return false;
+
+    // Eğer session sadece varsayılan sekmeleri içeriyorsa, temizleyip fresh start yapalım
+    const defaultIds = ["pascal", "javascript", "html", "css", "python", "json", "sql"];
+    let isDefaultTabs = sessionData.openTabs && Array.isArray(sessionData.openTabs) && sessionData.openTabs.length === 7;
+    if (isDefaultTabs) {
+      isDefaultTabs = sessionData.openTabs.every((tab, index) => {
+        const id = typeof tab === 'object' ? tab.id : tab;
+        return id === defaultIds[index];
+      });
+    }
+    if (isDefaultTabs) {
+      localStorage.removeItem("clomosy_ide_session");
+      return false;
+    }
     
     // 1. Dosya içeriklerini geri yükle
     filesState = {};
@@ -7117,9 +7123,49 @@ settingsInputIds.forEach(id => {
   }
 });
 
+// Sistem ve Yardımcı Buton Olayları (Önbellek temizleme ve kısayol kılavuzu)
+function initSystemAndHelperEvents() {
+  const clearCacheBtn = document.getElementById("btn-clear-cache");
+  const shortcutsBtn = document.getElementById("btn-shortcuts-guide");
+  const shortcutsModal = document.getElementById("shortcuts-guide-modal");
+  const closeShortcutsBtn = document.getElementById("btn-close-shortcuts-modal");
+
+  if (clearCacheBtn) {
+    clearCacheBtn.addEventListener("click", function() {
+      const confirmClear = confirm("Editör önbelleğini (açık sekmeler, son düzenlemeler ve ayarlar) temizlemek istediğinizden emin misiniz?");
+      if (confirmClear) {
+        localStorage.removeItem("clomosy_ide_session");
+        alert("Önbellek başarıyla temizlendi. Sayfa yeniden yüklenecektir.");
+        location.reload();
+      }
+    });
+  }
+
+  if (shortcutsBtn && shortcutsModal) {
+    shortcutsBtn.addEventListener("click", function() {
+      shortcutsModal.classList.remove("hidden");
+    });
+  }
+
+  if (closeShortcutsBtn && shortcutsModal) {
+    closeShortcutsBtn.addEventListener("click", function() {
+      shortcutsModal.classList.add("hidden");
+    });
+  }
+
+  if (shortcutsModal) {
+    shortcutsModal.addEventListener("click", function(e) {
+      if (e.target === shortcutsModal) {
+        shortcutsModal.classList.add("hidden");
+      }
+    });
+  }
+}
+
 // Sayfa ilk yüklendiğinde hafızayı geri yükle ve olayları başlat
 function initAppOnLoad() {
   initAddTabEvents();
+  initSystemAndHelperEvents();
   if (!loadEditorSessionState()) {
     renderTabs();
     showWelcomeScreen();
@@ -7170,8 +7216,17 @@ if (document.readyState === "loading") {
     "Canlı çağrı (Sandbox) sekmesini inceledin mi? 📡"
   ];
 
-  // Sürekli Konuşma Döngüsü (Her 15 saniyede bir 5 saniyeliğine konuşma balonu açılır)
   function startWizardSpeech() {
+    // Sayfa ilk açıldığında hemen selam ver
+    setTimeout(() => {
+      if (popup && !popup.classList.contains("hidden")) return;
+      bubble.innerText = "Merhaba! Clomosy kodlarında yardıma ihtiyacın var mı? 🔮";
+      bubble.classList.add("visible");
+      setTimeout(() => {
+        bubble.classList.remove("visible");
+      }, 5500);
+    }, 1000);
+
     setInterval(() => {
       // Eğer sohbet penceresi açıksa konuşma balonunu gösterme
       if (popup && !popup.classList.contains("hidden")) return;
@@ -7436,7 +7491,77 @@ if (document.readyState === "loading") {
             systemInstruction: {
               parts: [
                 {
-                  text: "Sen Clomosy AI Kod Asistanısın. Clomosy projelerinde TRObject (Delphi/Pascal tabanlı) yazılım dili kullanılır. Yanıtlarında Clomosy TRObject pascal syntax kurallarına ve kütüphanelerine sıkı sıkıya bağlı kalmalısın. Clomosy'de {} blok parantezleri kullanılır, end yerine } tercih edilir. Değişken tanımlamaları var bloğu altındadır. Türkçe cevap vermelisin. Eğer kod üreteceksen mutlaka ```pascal ... ``` bloğu içinde ver.",
+                  text: `Sen Clomosy AI Kod Asistanısın. Clomosy projelerinde Pascal/Delphi tabanlı TRObject yazılım dili kullanılır. Yanıtlarında aşağıdaki Clomosy TRObject kurallarına, sözdizimi (syntax) yapısına ve kütüphane metotlarına kesinlikle uymalısın:
+
+1. ATAMA & KARŞILAŞTIRMA OPERATÖRLERİ:
+   - Değer atamalarında kesinlikle '=' kullanılır (Pascal'daki ':=' kullanılmaz). Örn: 'Sayi = 10;'
+   - Eşitlik karşılaştırmasında '==' kullanılır (Pascal'daki '=' kullanılmaz). Eşitsizlik için '<>' kullanılır. Örn: 'if (Sayi == 10) {}'
+
+2. MANTIKSAL OPERATÖRLER:
+   - VE için '&&', VEYA için '||', DEĞİL için 'not' kullanılır. Örn: 'if (HavaGuzel && islerBitti) {}'
+
+3. KOD BLOKLARI & YAZIM SIRASI:
+   - Blok başlangıç ve bitişi için 'begin'-'end' kelimeleri yerine '{' ve '}' süslü parantezleri kullanılır.
+   - En alttaki ana program yürütme bloğu da '{' ve '}' arasındadır.
+   - Bildirim sırası: const -> var -> function -> void (procedures) -> ana program bloğu şeklinde olmalıdır.
+
+4. PROSEDÜR & FONKSİYON TANIMLARI:
+   - Prosedür tanımları 'void ProsedurAdi;' şeklindedir (Örn: parametreli ise 'void OnClickBtn(Sender: TObject);').
+   - Fonksiyon tanımları 'function FonksiyonAdi: GeriDonusTuru;' şeklindedir.
+   - Başlık satırının sonuna mutlaka noktalı virgül ';' konur. Hemen altına 'var' değişken bloğu ve sonrasında '{' ve '}' bloğu gelir.
+   - Örnek:
+     void OnClickBtn;
+     var
+       sayi: Integer;
+     {
+       sayi = 10;
+       if (sayi == 10) { ShowMessage('Doğru!'); }
+     }
+
+5. FORM YÖNETİMİ & BİLEŞEN OLUŞTURMA:
+   - Form tanımlama: 'Form1 = TclForm.Create(Self);'
+   - Başlık değiştirme: 'Form1.clSetCaption('Başlık');'
+   - Form çalıştırma: 'Form1.Run;'
+   - Arka Plan Rengi (Renk, Gradyan): 'Form1.SetFormColor('#6F0278','',clGNone);' (Düz) veya 'Form1.SetFormColor('#F00','#00F',clGVertical);' (Gradyan)
+   - Resim yükleme/indirerek set etme: 'Form1.AddAssetFromUrl('https://.../img.png'); Form1.SetFormBGImage('img.png');'
+   - Menü butonlarını gizleme: 'Form1.BtnFormMenu.Visible = False; Form1.BtnGoBack.Visible = False;'
+   - Bileşen ekleme: 'Btn = Form1.AddNewButton(Parent, 'BtnName', 'Caption');', 'Lbl = Form1.AddNewLabel(Parent, 'LblName', 'Text');', 'Edt = Form1.AddNewEdit(Parent, 'EdtName', 'Placeholder');', 'Memo = Form1.AddNewMemo(Parent, 'MemoName', 'Text');'
+   - Olaylar (Events): 'Form1.AddNewEvent(Component, EventType, 'ProcedureName');' (Örn: 'tbeOnClick', 'tbeOnChange', 'tbeOnTimer')
+
+6. RESPONSIVE TASARIM:
+   - Ekran genişliği: 'Form.clWidth', ekran yüksekliği: 'Form.clHeight'
+   - Genişlik yüzdesi: 'Btn.Width = Form.clWidth * 0.75;'
+   - Yatay ortalama: 'Btn.Left = (Form.clWidth - Btn.Width) / 2;'
+
+7. PRO BİLEŞENLER STİLLERİ (SetupComponent & clProSettings):
+   - JSON stil yapılandırma: 'clComponent.SetupComponent(Btn, \'{"Align":"Center","RoundHeight":15,"Width":300,"TextSize":30}\');'
+   - Programatik stil atama:
+     Btn.clProSettings.RoundHeight = 15;
+     Btn.clProSettings.RoundWidth = 15;
+     Btn.clProSettings.IsFill = True;
+     Btn.clProSettings.IsRound = True;
+     Btn.clProSettings.BackgroundColor = clAlphaColor.clHexToColor('#ebe6e6');
+     Btn.clProSettings.BorderColor = clAlphaColor.clHexToColor('#d1d1d1');
+     Btn.clProSettings.BorderWidth = 2;
+     Btn.clProSettings.FontSize = 14;
+     Btn.SetclProSettings(Btn.clProSettings);
+
+8. JSON & REST API & SQLite:
+   - JSON Nokta Notasyonu: 'fiyat = Clomosy.CLParseJSON(jsonVeri, \'products.0.price\');'
+   - REST API:
+     var rest: TCLRest;
+     {
+       rest = TCLRest.Create; rest.BaseURL = 'url'; rest.Method = rmPOST;
+       rest.AddBody('{"k":"v"}','application/json'); rest.Execute;
+       var yanit = rest.Response;
+     }
+   - SQLite bağlantı ve sorgulama:
+     Clomosy.DBSQLiteConnect(Clomosy.AppFilesPath+'db.db3','');
+     Clomosy.DBSQLiteQuery.Sql.Text = 'CREATE TABLE IF NOT EXISTS t(id INTEGER PRIMARY KEY, name TEXT)';
+     Clomosy.DBSQLiteQuery.OpenOrExecute;
+
+9. DİL & YANIT BİÇİMİ:
+   - Türkçe cevap vermelisin. Kod örneklerini mutlaka \`\`\`pascal ... \`\`\` bloğunda sunmalısın.`
                 },
               ],
             },

@@ -100,6 +100,10 @@ Pascal/TRObject dosyalari icin ozel bir statik kod analiz motoru calisir:
 - Canli durum cubugu: Aktif dil, toplam satir sayisi, imlek konumu ve secili karakter sayisi
 - Hosgeldiniz ekrani: Dosya acik olmadiginda kullaniciya hizli dosya acma butonlari sunar
 - Sekme kapatma destegi: Her dosya sekmesinde (X) butonu ile kapatma ve otomatik olarak bir sonraki acik dosyaya gecis
+- Temiz Başlangıç (Clean Startup): Uygulama ilk açıldığında üst sekmelerde hiçbir varsayılan dosya açık gelmez, tertemiz bir karşılama ekranı sunar.
+- Klavye Kısayolları Kılavuzu: Ace editöre ait en yaygın kısayolları (Arama, Değiştirme, Yorum Satırı, Girinti vb.) listeleyen modern bir modal pencere.
+- Önbellek Temizleme: Ayarlar & Görünüm sekmesinden editör geçmişini (açık sekmeler, son düzenlemeler ve ayarlar) çift aşamalı onay uyarısıyla sıfırlayabilme imkanı.
+- Gelişmiş Clomosy AI Eğitimi: Yapay zeka asistanının sistem talimatları, dökümantasyon kurallarına göre güncellendi (atama `=`, eşitlik `==`, mantıksal `&&`/`||` ve blok `{}` kuralları).
 - Tamamen Turkce arayuz
 
 ---
