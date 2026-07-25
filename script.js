@@ -931,8 +931,13 @@ function toggleSidebar(forceState) {
   const isCurrentlyHidden = workspace.classList.contains("hide-sidebar");
   const shouldHide = forceState !== undefined ? forceState : !isCurrentlyHidden;
   
+  const controlPanel = document.getElementById("main-control-panel");
+  
   if (!shouldHide) {
     workspace.classList.remove("hide-sidebar");
+    if (window.innerWidth <= 768 && controlPanel) {
+      controlPanel.classList.remove("collapsed");
+    }
     if (toggleSidebarCollapse) toggleSidebarCollapse.checked = false;
     if (btnToggleSidebar) {
       btnToggleSidebar.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="9" y1="3" x2="9" y2="21" /></svg>`;
@@ -941,6 +946,9 @@ function toggleSidebar(forceState) {
     logToConsole("Sol kontrol paneli görünür yapıldı.", "system-msg");
   } else {
     workspace.classList.add("hide-sidebar");
+    if (window.innerWidth <= 768 && controlPanel) {
+      controlPanel.classList.add("collapsed");
+    }
     if (toggleSidebarCollapse) toggleSidebarCollapse.checked = true;
     if (btnToggleSidebar) {
       btnToggleSidebar.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="9" y1="3" x2="9" y2="21" /></svg>`;
@@ -4688,6 +4696,9 @@ document.querySelectorAll(".activity-btn").forEach(btn => {
     if (wasActive && !isCurrentlyCollapsed) {
       // Zaten aktif olan ikona tekrar basıldıysa paneli gizle (çekmece mantığı)
       controlPanel.classList.add("collapsed");
+      if (window.innerWidth <= 768 && workspace) {
+        workspace.classList.add("hide-sidebar");
+      }
       setTimeout(() => editor.resize(), 350);
       return;
     }
@@ -7170,6 +7181,11 @@ function initAppOnLoad() {
     renderTabs();
     showWelcomeScreen();
   }
+  
+  // Mobil çözünürlüklerde (<= 768px) sol paneli varsayılan olarak kapalı başlat
+  if (window.innerWidth <= 768) {
+    toggleSidebar(true);
+  }
 }
 
 if (document.readyState === "loading") {
@@ -7687,4 +7703,28 @@ if (document.readyState === "loading") {
 
   // İlk tetiklemeler
   startWizardSpeech();
+  
+  // Mobil çekmece panelindeki "X" kapatma butonu
+  const btnCloseSidebarMobile = document.getElementById("btn-close-sidebar-mobile");
+  if (btnCloseSidebarMobile) {
+    btnCloseSidebarMobile.addEventListener("click", function() {
+      toggleSidebar(true);
+    });
+  }
+
+  // Mobil cihazlarda dışarı tıklanınca açık olan sol paneli kapat (Capture Phase ile kesin algılama)
+  document.addEventListener("click", function(e) {
+    if (window.innerWidth <= 768) {
+      const workspace = document.querySelector(".workspace");
+      if (workspace && !workspace.classList.contains("hide-sidebar")) {
+        // Eğer tıklanan yer sidebar (activity-bar ve control-panel) veya toggle butonu değilse kapat
+        const isClickInsideSidebar = e.target.closest(".activity-bar") || e.target.closest(".control-panel");
+        const isClickOnToggle = e.target.closest("#btn-toggle-sidebar");
+        
+        if (!isClickInsideSidebar && !isClickOnToggle) {
+          toggleSidebar(true);
+        }
+      }
+    }
+  }, true); // useCapture = true
 })();

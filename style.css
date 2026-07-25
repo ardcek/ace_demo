@@ -221,6 +221,10 @@ body {
   gap: 10px;
 }
 
+.btn-close-sidebar-mobile {
+  display: none;
+}
+
 .panel-header svg {
   color: var(--primary);
 }
@@ -383,6 +387,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   border-radius: 9px;
   position: relative;
   transition: background 0.2s;
+  flex-shrink: 0;
 }
 
 .toggle-switch .slider::after {
@@ -408,6 +413,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 .toggle-label {
   font-size: 13px;
   color: var(--text-main);
+  line-height: 1.3;
 }
 
 /* API Sandbox Grup Stilleri */
@@ -2486,6 +2492,278 @@ kbd {
   border-color: #d1d5db;
   color: #1f2937;
   box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.1);
+}
+
+/* =======================================================
+   Responsive / Mobil Uyumlu Arayüz Düzenlemeleri
+   ======================================================= */
+@media (max-width: 1024px) {
+  .control-panel {
+    width: 320px;
+    min-width: 320px;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Genel Kapsayıcı ve Başlık Ayarları */
+  .app-container {
+    padding: 8px 10px !important;
+    height: 100vh;
+  }
+  
+  .app-header {
+    margin-bottom: 8px !important;
+    padding: 4px 0 !important;
+    text-align: center;
+  }
+  
+  .header-logo {
+    justify-content: center !important;
+    margin-bottom: 2px !important;
+  }
+  
+  .app-header h1 {
+    font-size: 18px !important;
+  }
+  
+  .header-subtitle {
+    display: none !important; /* Dikey alanı korumak için alt başlığı gizle */
+  }
+  
+  /* Çalışma Alanı (Workspace) ve Çekmece sidebar Yapısı */
+  .workspace {
+    position: relative !important;
+    gap: 0 !important;
+  }
+  
+  .activity-bar {
+    position: absolute !important;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    height: 100% !important;
+    z-index: 1001 !important;
+    border-radius: 0 16px 16px 0 !important;
+    background: #090a0f;
+    box-shadow: 5px 0 25px rgba(0, 0, 0, 0.5) !important;
+    transform: translateX(0);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease !important;
+  }
+  
+  .control-panel {
+    position: absolute !important;
+    left: 60px;
+    top: 0;
+    bottom: 0;
+    height: 100% !important;
+    width: calc(100% - 60px) !important;
+    min-width: 0 !important;
+    max-width: 300px !important;
+    z-index: 1000 !important;
+    border-radius: 0 16px 16px 0 !important;
+    background: rgba(13, 16, 27, 0.98);
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    box-shadow: 5px 0 25px rgba(0, 0, 0, 0.5) !important;
+    transform: translateX(0);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease !important;
+    padding-bottom: 30px !important;
+  }
+
+  [data-theme="light"] .activity-bar {
+    background: #ffffff !important;
+    border-right: 1px solid rgba(0, 0, 0, 0.08) !important;
+    box-shadow: 5px 0 25px rgba(0, 0, 0, 0.08) !important;
+  }
+  
+  [data-theme="light"] .control-panel {
+    background: #ffffff !important;
+    border-right: 1px solid rgba(0, 0, 0, 0.08) !important;
+    box-shadow: 5px 0 25px rgba(0, 0, 0, 0.08) !important;
+  }
+  
+  /* Sidebar Kapalıyken Sola Kaydırarak Gizle */
+  .workspace.hide-sidebar .activity-bar {
+    transform: translateX(-100%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 60px !important;
+    min-width: 60px !important;
+    padding: 16px 0 !important;
+    margin: 0 !important;
+  }
+  
+  .workspace.hide-sidebar .control-panel {
+    transform: translateX(-150%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 300px !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  
+  /* Editör Penceresi mobil yerleşimi */
+  .ide-window {
+    width: 100% !important;
+    flex: 1 !important;
+    margin-left: 0 !important;
+  }
+  
+  /* Pencere Kontrolleri (Kapat/Küçült/Büyüt/Proje Adı) Gizleme */
+  .window-controls {
+    display: none !important;
+  }
+  
+  .window-titlebar {
+    justify-content: center !important;
+    padding: 0 6px !important;
+    height: 40px !important;
+  }
+  
+  /* Editör araç çubuğunun taşmasını önlemek için yatay kaydırma */
+  .editor-actions {
+    width: 100% !important;
+    display: flex !important;
+    gap: 4px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important; /* Firefox */
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 0 !important;
+  }
+  
+  .editor-actions::-webkit-scrollbar {
+    display: none !important; /* Chrome/Safari */
+  }
+  
+  .editor-actions button {
+    flex-shrink: 0 !important;
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+  
+  /* Mobil Ekranlarda Split Screen Butonunu Gizle */
+  #btn-split {
+    display: none !important;
+  }
+  
+  /* AI Sihirbaz Widget Yerleşimini Mobil Uyumlu Yap */
+  #ai-wizard-mascot {
+    width: 55px !important;
+    height: 55px !important;
+  }
+  
+  #ai-wizard-widget {
+    bottom: 15px !important;
+    right: 15px !important;
+  }
+  
+  #ai-wizard-bubble {
+    bottom: 60px !important;
+    right: 5px !important;
+    width: 180px !important;
+    font-size: 10px !important;
+    padding: 8px 10px !important;
+  }
+  
+  #ai-wizard-popup {
+    width: calc(100vw - 30px) !important;
+    max-width: 320px !important;
+    right: -10px !important;
+    bottom: 65px !important;
+  }
+  
+  .ai-popup-body {
+    height: 320px !important;
+  }
+  
+  .ai-popup-presets {
+    grid-template-columns: 1fr 1fr !important;
+    padding: 6px 8px !important;
+  }
+  
+  .ai-chat-messages {
+    padding: 8px !important;
+  }
+  
+  /* Kısayollar Modalı mobil uyumu */
+  .modal-content {
+    width: 95% !important;
+    max-height: 80vh !important;
+  }
+  
+  .modal-body {
+    padding: 10px !important;
+  }
+  
+  .shortcuts-table th, .shortcuts-table td {
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+  }
+  
+  /* Welcome ekranı mobil optimizasyonları */
+  .quick-files-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    max-width: 100% !important;
+  }
+  
+  .welcome-screen {
+    padding: 24px 16px !important;
+  }
+  
+  .btn-close-sidebar-mobile {
+    display: block !important;
+    background: none !important;
+    border: none !important;
+    color: var(--text-muted) !important;
+    font-size: 26px !important;
+    cursor: pointer !important;
+    margin-left: auto !important;
+    padding: 0 4px !important;
+    line-height: 1 !important;
+    transition: color 0.15s ease !important;
+  }
+  
+  .btn-close-sidebar-mobile:hover {
+    color: var(--error) !important;
+  }
+
+  .toggles-grid, .field-row {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Welcome ekranı mobil optimizasyonları */
+  .welcome-screen {
+    padding: 16px 12px !important;
+  }
+  
+  .welcome-screen h2 {
+    font-size: 16px !important;
+  }
+  
+  .welcome-subtitle {
+    font-size: 11px !important;
+    margin-bottom: 16px !important;
+  }
+  
+  .quick-file-btn {
+    padding: 8px 12px !important;
+    font-size: 12px !important;
+  }
+  
+  /* Statusbar'ı daha kompakt yap */
+  .window-statusbar {
+    padding: 0 8px !important;
+    height: 24px !important;
+  }
+  
+  .status-left, .status-right {
+    gap: 6px !important;
+  }
 }
 
 
