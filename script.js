@@ -152,19 +152,28 @@ ace.define("ace/mode/trobject", ["require", "exports", "module", "ace/lib/oop", 
 });
 // --------------------------------------------------
 
-// Dil araçlarını etkinleştir (otomatik tamamlama, kod şablonları)
+// Mobil cihaz kontrolü
+const isMobileDevice = window.innerWidth <= 768;
+
+// Dil araçlarını ve mobil optimizasyonları etkinleştir
 editor.setOptions({
   enableBasicAutocompletion: true,
-  enableLiveAutocompletion: true,
+  enableLiveAutocompletion: !isMobileDevice, // Mobilde her tuşta açılan canlı pop-up kastırmasın
   enableSnippets: true,
-  fontSize: "14px",
+  animatedScroll: !isMobileDevice,           // Mobilde dokunmatik kaydırma takılmasın
+  fontSize: isMobileDevice ? "13px" : "14px",
   theme: "ace/theme/dracula",
   mode: "ace/mode/javascript"
 });
 
-// Farklı programlama dilleri için başlangıç şablonları
-const codeTemplates = {
-  javascript: `// Ace Editör - JavaScript API Demosu
+// Mobilde arka plan worker yükünü kaldır
+if (isMobileDevice) {
+  editor.session.setUseWorker(false);
+}
+
+// Eski varsayılan JS şablonu: önizlemede tanımsız "editor" değişkenine başvurduğu için hata veriyordu.
+// Kullanıcının hiç değiştirmediği kayıtlı sekmeler açılışta yeni şablona yükseltilir (loadEditorSessionState).
+const LEGACY_JS_TEMPLATE = `// Ace Editör - JavaScript API Demosu
 class AceShowcase {
   constructor(editorInstance) {
     this.editor = editorInstance;
@@ -178,7 +187,40 @@ class AceShowcase {
 
 // Sınıfı oluştur ve logla
 const playground = new AceShowcase(editor);
-playground.logFeatures();`,
+playground.logFeatures();`;
+
+// Farklı programlama dilleri için başlangıç şablonları
+const codeTemplates = {
+  javascript: `// Ace Editör - JavaScript Canlı Önizleme Demosu
+// console.* çıktıları önizlemenin altındaki konsolda, DOM çıktıları #app alanında görünür.
+class AceShowcase {
+  constructor(features) {
+    this.features = features;
+    this.clicks = 0;
+  }
+
+  logFeatures() {
+    console.log("Ace Editör Destekleri:", this.features.join(", "));
+    console.table(this.features.map((ozellik, i) => ({ sira: i + 1, ozellik })));
+  }
+
+  render(root) {
+    root.innerHTML = \`
+      <h2>Ace JS Canlı Önizleme</h2>
+      <ul>\${this.features.map(f => \`<li>\${f}</li>\`).join("")}</ul>
+      <button id="btn-test">Etkileşim Testi</button>
+    \`;
+    root.querySelector("#btn-test").addEventListener("click", () => {
+      this.clicks++;
+      console.log(\`Butona \${this.clicks} kez tıklandı\`);
+    });
+  }
+}
+
+// Sınıfı oluştur, konsola yaz ve sayfaya çiz
+const playground = new AceShowcase(["Renklendirme", "Otomatik Tamamlama", "Temalar"]);
+playground.logFeatures();
+playground.render(document.getElementById("app"));`,
 
   html: `<!-- Ace Editör - HTML Yapısı Demosu -->
 <!DOCTYPE html>
@@ -565,6 +607,10 @@ function loadEditorSessionState() {
     for (const key in sessionData.filesState) {
       if (sessionData.filesState.hasOwnProperty(key)) {
         filesState[key] = sessionData.filesState[key];
+        // Hiç değiştirilmemiş eski JS şablonunu (önizlemede hata veren sürüm) yenisiyle değiştir
+        if (typeof filesState[key] === "string" && filesState[key].replace(/\r\n/g, "\n") === LEGACY_JS_TEMPLATE) {
+          filesState[key] = codeTemplates.javascript;
+        }
       }
     }
     
@@ -824,10 +870,17 @@ editor.setValue("", -1);
 
 // Düzenlemeleri gerçek zamanlı olarak hafızada (state) sakla
 let autoRunTimeout;
+let saveSessionTimeout;
+
 editor.on("change", function () {
   if (currentActiveTabId) {
     filesState[currentActiveTabId] = editor.getValue();
-    saveEditorSessionState(); // Düzenlemeleri tarayıcı hafızasına kaydet
+    
+    // Her tuş basımında senkronize localStorage I/O yazımını engelleyip mobilde kasılmayı önlemek için 1000ms debounce
+    clearTimeout(saveSessionTimeout);
+    saveSessionTimeout = setTimeout(() => {
+      saveEditorSessionState();
+    }, 1000);
 
     // Otomatik Çalıştır (Auto-Run) kontrolü (600ms gecikmeli)
     const autoRunToggle = document.getElementById("toggle-autorun");
@@ -957,9 +1010,11 @@ function toggleSidebar(forceState) {
     logToConsole("Sol kontrol paneli gizlendi (Editör alanı maksimum genişliğe ulaştı).", "system-msg");
   }
   
-  // Ace editörün genişlik değişimini pürüzsüzce algılaması için resize tetikle
-  setTimeout(() => editor.resize(), 100);
-  setTimeout(() => editor.resize(), 300);
+  // Ace editörün genişlik değişimini pürüzsüzce algılaması için resize tetikle (sadece masaüstünde)
+  if (window.innerWidth > 768) {
+    setTimeout(() => editor.resize(), 100);
+    setTimeout(() => editor.resize(), 300);
+  }
 }
 
 if (btnToggleSidebar) {
@@ -995,8 +1050,18 @@ document.getElementById("mode-select").addEventListener("change", function (e) {
 function switchFileTab(tabId) {
   if (!tabId) return;
 
-  const tab = openTabs.find(t => t.id === tabId);
-  if (!tab) return;
+  let tab = openTabs.find(t => t.id === tabId);
+  if (!tab) {
+    // Şablon kütüphanesi, dil seçici ve doküman paneli dil adıyla çağırır ("sql", "python"...).
+    // Sekme kimlikleri "sql_1718..." biçiminde olduğundan o dildeki ilk sekmeyi bul; yoksa yeni sekme aç.
+    // (Önceden bu çağrı sessizce başarısız oluyor ve şablon o an açık olan başka dildeki dosyanın üstüne yazılıyordu.)
+    tab = openTabs.find(t => t.fileType === tabId);
+    if (!tab) {
+      if (codeTemplates[tabId] !== undefined) addNewTab(tabId);
+      return;
+    }
+    tabId = tab.id;
+  }
 
   // Önceki aktif sekmenin içeriğini kaydet (eğer varsa)
   if (currentActiveTabId && filesState[currentActiveTabId] !== undefined) {
@@ -1008,6 +1073,10 @@ function switchFileTab(tabId) {
 
   if (tab.fileType === "newtab") {
     currentActiveFile = null;
+
+    // Gizli editörde önceki dosyanın kodu kalmasın (yoksa bu boş sekmenin hafızasına yazılıyordu)
+    editor.setValue("", -1);
+    editor.session.getUndoManager().reset();
 
     // Arayüzdeki dropdown'ı senkronize et
     document.getElementById("mode-select").value = "";
@@ -1053,13 +1122,14 @@ function switchFileTab(tabId) {
   document.getElementById("welcome-screen").classList.remove("active");
   document.getElementById("editor-container").classList.add("active");
 
-  editor.session.setMode("ace/mode/" + aceMode, function() {
-    // Kod içeriğini hafızadan (filesState) yükle
-    editor.setValue(filesState[tabId] !== undefined ? filesState[tabId] : "", -1);
-    if (editor.session.bgTokenizer) {
-      editor.session.bgTokenizer.start(0);
-    }
-  });
+  // Kod içeriğini hafızadan (filesState) HEMEN yükle. Önceden içerik setMode'un callback'inde
+  // yükleniyordu; mod dosyası CDN'den henüz inmemişse callback geç çalışıyor, bu arada aşağıdaki
+  // saveEditorSessionState() editörde duran ÖNCEKİ sekmenin kodunu (ör. Python) yeni sekmenin
+  // (ör. SQL) hafızasına yazıyordu. Ace mod yüklenince renklendirmeyi kendisi yeniler.
+  editor.session.setMode("ace/mode/" + aceMode);
+  editor.setValue(filesState[tabId] !== undefined ? filesState[tabId] : "", -1);
+  // Geri al (Ctrl+Z) geçmişini sıfırla: aksi halde geri almak önceki dosyanın kodunu bu sekmeye getirir
+  editor.session.getUndoManager().reset();
 
   const dropdownOpt = document.querySelector(`#mode-select option[value="${tab.fileType}"]`);
   document.getElementById("status-lang").innerText = `Dil: ${dropdownOpt ? dropdownOpt.text : tab.fileType}`;
@@ -1182,17 +1252,18 @@ document.getElementById("toggle-scroll-past-end").addEventListener("change", fun
 // ----------------------------------------------------
 // Durum Çubuğu Senkronizasyon Dinleyicileri
 // ----------------------------------------------------
+const statusPosEl = document.getElementById("status-position");
+const statusLinesEl = document.getElementById("status-lines");
+const statusSelEl = document.getElementById("status-selection");
+
 function updateStatusBar() {
   if (!currentActiveFile) return;
   const cursor = editor.getCursorPosition();
-  document.getElementById("status-position").innerText = `Satır ${cursor.row + 1}, Sütun ${cursor.column + 1}`;
-
-  const totalLines = editor.session.getLength();
-  document.getElementById("status-lines").innerText = `Toplam: ${totalLines} Satır`;
+  if (statusPosEl) statusPosEl.innerText = `Satır ${cursor.row + 1}, Sütun ${cursor.column + 1}`;
+  if (statusLinesEl) statusLinesEl.innerText = `Toplam: ${editor.session.getLength()} Satır`;
 
   const selectedText = editor.getSelectedText();
-  const selectedChars = selectedText ? selectedText.length : 0;
-  document.getElementById("status-selection").innerText = `Seçim: ${selectedChars} karakter`;
+  if (statusSelEl) statusSelEl.innerText = `Seçim: ${selectedText ? selectedText.length : 0} karakter`;
 }
 
 // Seçim ve imleç değişikliklerini durum çubuğuna bağla
@@ -1395,7 +1466,7 @@ function switchToTab(tabId) {
     switchToPreviewTab();
   } else {
     // editor-view'a geçiş: aktif olan son dosyaya dön
-    switchFileTab(currentActiveFile);
+    switchFileTab(currentActiveTabId);
   }
 }
 
@@ -1440,7 +1511,7 @@ function toggleSplitMode(forceState) {
     splitBtn.classList.remove("active-split");
 
     // Aktif olan sekmeye geri dön
-    switchFileTab(currentActiveFile);
+    switchFileTab(currentActiveTabId);
     logToConsole("Yan Yana (Split) görünüm kapatıldı.", "system-msg");
   }
 
@@ -1682,6 +1753,1441 @@ function transpilePascalToJS(code) {
   return js;
 }
 
+// ======================================================================
+// CANLI ÖNİZLEME MOTORLARI — HTML / CSS / JavaScript / Python / SQL
+// (TRObject ve JSON önizlemeleri runLiveCode içinde ayrı tutulur)
+// ======================================================================
+
+const PYODIDE_INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
+const SQLJS_BASE_URL = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/";
+const PYTHON_RUN_TIMEOUT_MS = 10000;
+const PYTHON_BOOT_TIMEOUT_MS = 120000;
+const SQL_RUN_TIMEOUT_MS = 5000;
+const SQL_BOOT_TIMEOUT_MS = 60000;
+
+// Her SQL çalıştırmasında sıfırdan kurulan örnek veritabanı (varsayılan SQL şablonu bu tablolara göre yazıldı)
+const SQL_PREVIEW_SEED = `
+CREATE TABLE users (ID INTEGER PRIMARY KEY, Isim TEXT, Rol TEXT, Aktif TEXT);
+INSERT INTO users VALUES
+  (1, 'Arda Çekiç', 'Yönetici', 'Evet'),
+  (2, 'Ahmet Yılmaz', 'Geliştirici', 'Evet'),
+  (3, 'Ayşe Kaya', 'Tasarımcı', 'Hayır'),
+  (4, 'Mehmet Demir', 'Stajyer', 'Evet');
+
+CREATE TABLE projects (ProjeAdi TEXT, ToplamTroDosyasi INTEGER, ToplamKodSatiri INTEGER);
+INSERT INTO projects VALUES
+  ('clomosy_ai', 12, 1250),
+  ('game_project', 5, 480),
+  ('category_helper', 3, 240);
+
+CREATE TABLE clomosy_projects (
+  project_id INTEGER PRIMARY KEY,
+  project_name TEXT NOT NULL,
+  owner_id INTEGER REFERENCES users(ID),
+  created_at TEXT
+);
+INSERT INTO clomosy_projects VALUES
+  (1, 'clomosy_ai', 1, '2026-01-12'),
+  (2, 'game_project', 2, '2026-03-04'),
+  (3, 'category_helper', 3, '2026-05-21'),
+  (4, 'web_portfolio', 1, '2026-08-30');
+
+CREATE TABLE project_files (
+  file_id INTEGER PRIMARY KEY,
+  project_id INTEGER REFERENCES clomosy_projects(project_id),
+  file_name TEXT,
+  file_extension TEXT,
+  lines_count INTEGER
+);
+INSERT INTO project_files VALUES
+  (1, 1, 'mainCode', '.tro', 420), (2, 1, 'aiHelper', '.tro', 380), (3, 1, 'chatForm', '.tro', 290),
+  (4, 1, 'settings', '.tro', 160), (5, 1, 'logo', '.png', 0),
+  (6, 2, 'gameLoop', '.tro', 200), (7, 2, 'player', '.tro', 180), (8, 2, 'enemies', '.tro', 100),
+  (9, 2, 'levels', '.json', 75),
+  (10, 3, 'categoryList', '.tro', 140), (11, 3, 'dbHelper', '.tro', 100),
+  (12, 4, 'index', '.html', 210), (13, 4, 'style', '.css', 340);
+`;
+
+// CSS sekmesi tek başına açıkken kuralların uygulanacağı örnek bileşen sayfası
+const CSS_PREVIEW_SAMPLE_BODY = `
+<header class="header navbar">
+  <nav class="nav container">
+    <a class="logo brand" href="#">Logo</a>
+    <ul class="menu nav-links">
+      <li><a href="#">Ana Sayfa</a></li>
+      <li><a href="#">Hakkında</a></li>
+      <li><a href="#">İletişim</a></li>
+    </ul>
+  </nav>
+</header>
+<main class="container main">
+  <section class="hero">
+    <h1 class="title">CSS Önizleme</h1>
+    <p class="subtitle lead">Bu örnek sayfa CSS kurallarınızı yaygın HTML öğeleri ve sınıfları (.container, .card, .btn, .box, .grid...) üzerinde gösterir. Açık bir HTML sekmesi varsa önizleme o sayfayı kullanır.</p>
+    <div class="buttons actions">
+      <button class="btn btn-primary primary">Birincil Buton</button>
+      <button class="btn btn-secondary secondary">İkincil Buton</button>
+      <a class="btn btn-link link" href="#">Bağlantı</a>
+    </div>
+  </section>
+  <div class="box"></div>
+  <section class="grid cards">
+    <article class="card"><h3 class="card-title">Kart Başlığı</h3><p class="card-text">.card sınıfıyla stillendirilebilir.</p><button class="btn">İncele</button></article>
+    <article class="card"><h3 class="card-title">İkinci Kart</h3><p class="card-text">Flex ve grid düzenlerini deneyin.</p><button class="btn">İncele</button></article>
+    <article class="card"><h3 class="card-title">Üçüncü Kart</h3><p class="card-text">:hover ve geçiş efektleri ekleyin.</p><button class="btn">İncele</button></article>
+  </section>
+  <form class="form" onsubmit="return false">
+    <label>Ad Soyad <input type="text" class="input" placeholder="Adınız"></label>
+    <label>E-posta <input type="email" class="input" placeholder="ornek@site.com"></label>
+    <label>Konu
+      <select class="select"><option>Genel</option><option>Destek</option></select>
+    </label>
+    <label>Mesaj <textarea class="textarea" rows="3" placeholder="Mesajınız"></textarea></label>
+    <label class="checkbox"><input type="checkbox" checked> Beni hatırla</label>
+    <button type="submit" class="btn btn-primary">Gönder</button>
+  </form>
+  <table class="table">
+    <thead><tr><th>Ad</th><th>Rol</th><th>Durum</th></tr></thead>
+    <tbody>
+      <tr><td>Arda Çekiç</td><td>Yönetici</td><td><span class="badge">Aktif</span></td></tr>
+      <tr><td>Ayşe Kaya</td><td>Tasarımcı</td><td><span class="badge">Aktif</span></td></tr>
+      <tr><td>Mehmet Demir</td><td>Stajyer</td><td><span class="badge">Pasif</span></td></tr>
+    </tbody>
+  </table>
+  <blockquote class="quote">“Basit tutun, ama basitleştirmeyin.”</blockquote>
+  <ul class="list"><li>Liste öğesi bir</li><li>Liste öğesi iki</li><li>Liste öğesi üç</li></ul>
+  <p>Metin içinde <a href="#">bağlantı</a>, <strong>kalın</strong>, <em>italik</em> ve <code>kod</code> örnekleri.</p>
+</main>
+<footer class="footer">© 2026 Örnek Sayfa</footer>`;
+
+const JS_PREVIEW_BASE_CSS = `
+html, body { margin: 0; }
+body {
+  padding: 20px 20px 46vh;
+  background: var(--iframe-bg);
+  color: var(--iframe-color);
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+#app:empty { display: none; }
+:where(button) {
+  font: inherit; padding: 8px 16px; border-radius: 8px; border: none;
+  background: #6366f1; color: #fff; cursor: pointer;
+}
+:where(button):hover { background: #4f46e5; }
+:where(input, select, textarea) {
+  font: inherit; padding: 7px 10px; border-radius: 8px;
+  border: 1px solid var(--iframe-input-border); background: var(--iframe-input-bg); color: var(--iframe-input-color);
+}
+:where(a) { color: #818cf8; }
+`;
+
+const PREVIEW_SHELL_CSS = `
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  padding: 18px 20px 28px;
+  background: var(--iframe-bg);
+  color: var(--iframe-color);
+  font: 13px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+code, pre, td, .pv-cmd, .pv-sql, .pv-col { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.pv-head {
+  display: flex; align-items: center; gap: 10px;
+  padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--iframe-border);
+  font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: var(--iframe-muted);
+}
+.pv-title { flex: 1; min-width: 0; }
+.pv-badge { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.pv-ok { background: rgba(63, 185, 80, .15); color: #3fb950; }
+.pv-bad { background: rgba(248, 81, 73, .15); color: #f85149; }
+.pv-busy { background: rgba(88, 166, 255, .15); color: #58a6ff; }
+.pv-muted { color: var(--iframe-muted); }
+.pv-cmd { font-size: 12px; margin-bottom: 10px; color: var(--iframe-muted); }
+.pv-prompt { color: #58a6ff; font-weight: 700; }
+.pv-term {
+  margin: 0; padding: 14px 16px; min-height: 90px;
+  background: var(--iframe-panel-bg); border: 1px solid var(--iframe-border); border-radius: 10px;
+  font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; overflow: auto;
+}
+.pv-s-err { color: #d29922; }
+.pv-tb { color: #ff7b72; }
+.pv-foot { margin-top: 12px; font-size: 12px; }
+.pv-foot.ok { color: #3fb950; }
+.pv-foot.bad { color: #f85149; }
+.pv-loading {
+  display: flex; align-items: center; gap: 14px; padding: 18px;
+  background: var(--iframe-panel-bg); border: 1px solid var(--iframe-border); border-radius: 10px;
+}
+.pv-spinner {
+  width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%;
+  border: 3px solid var(--iframe-border); border-top-color: #6366f1; animation: pv-spin .8s linear infinite;
+}
+@keyframes pv-spin { to { transform: rotate(360deg); } }
+.pv-alert { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; font-size: 12.5px; }
+.pv-alert-bad { background: rgba(248, 81, 73, .1); border: 1px solid rgba(248, 81, 73, .35); color: #ff7b72; }
+.pv-alert-warn { background: rgba(210, 153, 34, .1); border: 1px solid rgba(210, 153, 34, .35); color: #d29922; }
+.pv-card { margin-bottom: 14px; border: 1px solid var(--iframe-border); border-radius: 10px; overflow: hidden; background: var(--iframe-panel-bg); }
+.pv-card.bad { border-color: rgba(248, 81, 73, .45); }
+.pv-card-head {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  font-size: 11.5px; color: var(--iframe-muted); border-bottom: 1px solid var(--iframe-border);
+}
+.pv-card-head b { color: var(--iframe-color); }
+.pv-kw { font-weight: 700; color: #a78bfa; }
+.pv-sql { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-meta { white-space: nowrap; }
+.pv-table-wrap { overflow: auto; max-height: 420px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th {
+  position: sticky; top: 0; z-index: 1; background: var(--iframe-table-header); text-align: left;
+  padding: 8px 12px; font-weight: 600; border-bottom: 1px solid var(--iframe-border); white-space: nowrap;
+}
+td { padding: 7px 12px; border-bottom: 1px solid var(--iframe-border); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: var(--iframe-table-row-hover); }
+td.pv-null { color: var(--iframe-muted); font-style: italic; }
+td.pv-num { text-align: right; }
+td.pv-empty { text-align: center; color: var(--iframe-muted); font-family: inherit; }
+.pv-msg { padding: 10px 12px; color: #3fb950; font-size: 12.5px; }
+.pv-msg.bad { color: #ff7b72; white-space: pre-wrap; font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
+.pv-note { padding: 6px 12px; font-size: 11.5px; color: var(--iframe-muted); border-top: 1px solid var(--iframe-border); }
+.pv-summary { font-size: 12px; color: var(--iframe-muted); margin: 4px 0 14px; }
+.pv-schema summary { cursor: pointer; color: var(--iframe-muted); font-size: 12px; margin-bottom: 10px; }
+.pv-schema-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.pv-schema-table { border: 1px solid var(--iframe-border); border-radius: 8px; padding: 8px 10px; background: var(--iframe-panel-bg); font-size: 12px; }
+.pv-schema-table > b { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.pv-col { display: flex; justify-content: space-between; gap: 8px; color: var(--iframe-muted); font-size: 11.5px; }
+.pv-pk { color: #d29922; }
+.pv-light .pv-ok, .pv-light .pv-foot.ok, .pv-light .pv-msg { color: #1a7f37; }
+.pv-light .pv-bad, .pv-light .pv-foot.bad { color: #cf222e; }
+.pv-light .pv-tb, .pv-light .pv-alert-bad, .pv-light .pv-msg.bad { color: #cf222e; }
+.pv-light .pv-s-err, .pv-light .pv-alert-warn, .pv-light .pv-pk { color: #9a6700; }
+.pv-light .pv-kw { color: #8250df; }
+`;
+
+function escapePreviewHTML(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+// Kullanıcı kodu <script> içine gömülürken içindeki "</script" etiketi erken kapatmasın
+function escapeInlineScript(code) {
+  return String(code).replace(/<\/script/gi, "<\\/script");
+}
+
+// JSON'u <script> içine güvenle gömmek için
+function inlineJSON(value) {
+  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+}
+
+function countNewlines(text) {
+  let count = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) === 10) count++;
+  }
+  return count;
+}
+
+function formatPreviewDuration(ms) {
+  if (!(ms >= 0)) return "";
+  if (ms < 1) return "<1 ms";
+  if (ms < 1000) return Math.round(ms) + " ms";
+  return (ms / 1000).toFixed(2) + " sn";
+}
+
+function getActivePreviewLabel(fallback) {
+  const tab = openTabs.find(t => t.id === currentActiveTabId);
+  return tab ? tab.label : fallback;
+}
+
+function isExternalAssetUrl(url) {
+  return /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(url);
+}
+
+function assetFileName(url) {
+  return url.split(/[?#]/)[0].replace(/\\/g, "/").split("/").pop().toLowerCase();
+}
+
+function findTabByFileName(name, fileType) {
+  return openTabs.find(t => t.fileType === fileType && t.label.toLowerCase() === name) || null;
+}
+
+// CSS/JS sekmesi için önizlemede kullanılacak HTML sekmesini bulur:
+// önce bu dosyayı <link>/<script> ile bağlayan sayfa; CSS için yoksa ilk HTML sekmesi.
+function findHtmlTabFor(label, fileType) {
+  const htmlTabs = openTabs.filter(t => t.fileType === "html");
+  if (!htmlTabs.length) return null;
+  const name = label.toLowerCase();
+  const attrRe = fileType === "css" ? /\shref\s*=\s*["']([^"']*)["']/gi : /\ssrc\s*=\s*["']([^"']*)["']/gi;
+  const linking = htmlTabs.find(t => {
+    const html = filesState[t.id] || "";
+    attrRe.lastIndex = 0;
+    let m;
+    while ((m = attrRe.exec(html)) !== null) {
+      if (!isExternalAssetUrl(m[1]) && assetFileName(m[1]) === name) return true;
+    }
+    return false;
+  });
+  if (linking) return linking;
+  return fileType === "css" ? htmlTabs[0] : null;
+}
+
+// ----------------------------------------------------------------------
+// Önizleme konsol köprüsü: iframe İÇİNDE çalışır (bu fonksiyonun kaynağı
+// toString() ile önizlemeye gömülür, bu yüzden dış değişken kullanmaz).
+// console.* ve hataları yakalar, satırları dosya:satır olarak eşler,
+// gölge DOM'daki bir konsol paneline ve IDE konsoluna yazar.
+// ----------------------------------------------------------------------
+function previewConsoleBridge(config) {
+  var MAP = config.map || [];
+  var MODE = config.mode || "pill";
+  var LIGHT = !!config.light;
+  var MAX_ENTRIES = 300;
+  var MAX_TEXT = 5000;
+  var entries = [];
+  var counts = { log: 0, info: 0, warn: 0, error: 0 };
+  var ui = null;
+  var timers = {};
+  var counters = {};
+  var refreshQueued = false;
+
+  function where(docLine) {
+    var hit = null;
+    for (var i = 0; i < MAP.length; i++) {
+      if (docLine >= MAP[i][0] && docLine <= MAP[i][1]) hit = MAP[i];
+    }
+    return hit ? hit[2] + ":" + (hit[3] + docLine - hit[0]) : "";
+  }
+
+  function locateFromStack(stack) {
+    var lines = String(stack || "").split("\n");
+    for (var i = 0; i < lines.length; i++) {
+      var m = /about:srcdoc:(\d+):\d+/.exec(lines[i]);
+      if (m) {
+        var loc = where(parseInt(m[1], 10));
+        if (loc) return loc;
+      }
+    }
+    return "";
+  }
+
+  function callerLocation() {
+    try { return locateFromStack(new Error().stack); } catch (e) { return ""; }
+  }
+
+  function describeNode(el) {
+    var cls = typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).join(".") : "";
+    return "<" + el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + cls + ">";
+  }
+
+  function safeJSON(value) {
+    var seen = [];
+    try {
+      return JSON.stringify(value, function (key, val) {
+        if (typeof val === "bigint") return val.toString() + "n";
+        if (typeof val === "function") return "ƒ " + (val.name || "anonim") + "()";
+        if (typeof val === "undefined") return "undefined";
+        if (val && typeof val === "object") {
+          if (typeof Element !== "undefined" && val instanceof Element) return describeNode(val);
+          if (seen.indexOf(val) !== -1) return "[Döngüsel]";
+          seen.push(val);
+        }
+        return val;
+      });
+    } catch (e) {
+      return String(value);
+    }
+  }
+
+  function fmt(v, nested) {
+    if (v === null) return "null";
+    if (v === undefined) return "undefined";
+    var t = typeof v;
+    if (t === "string") return nested ? JSON.stringify(v) : v;
+    if (t === "number" || t === "boolean") return String(v);
+    if (t === "bigint") return v.toString() + "n";
+    if (t === "symbol") return v.toString();
+    if (t === "function") return "ƒ " + (v.name || "anonim") + "()";
+    if (v instanceof Error) return (v.name || "Error") + ": " + v.message;
+    if (typeof Element !== "undefined" && v instanceof Element) return describeNode(v);
+    if (v instanceof Date) return v.toString();
+    if (v instanceof Map) return "Map(" + v.size + ") " + safeJSON(Array.from(v.entries()));
+    if (v instanceof Set) return "Set(" + v.size + ") " + safeJSON(Array.from(v));
+    return safeJSON(v);
+  }
+
+  function formatArgs(args) {
+    var parts = [];
+    var start = 0;
+    if (typeof args[0] === "string" && args.length > 1 && /%[sdifoOc]/.test(args[0])) {
+      var i = 1;
+      parts.push(args[0].replace(/%([sdifoOc])/g, function (match, flag) {
+        if (i >= args.length) return match;
+        var a = args[i++];
+        if (flag === "c") return "";
+        if (flag === "d" || flag === "i") return String(parseInt(a, 10));
+        if (flag === "f") return String(parseFloat(a));
+        if (flag === "s") return typeof a === "string" ? a : fmt(a, true);
+        return fmt(a, true);
+      }));
+      start = i;
+    }
+    for (var j = start; j < args.length; j++) parts.push(fmt(args[j], false));
+    var text = parts.join(" ");
+    return text.length > MAX_TEXT ? text.slice(0, MAX_TEXT) + " …" : text;
+  }
+
+  function tableFrom(data) {
+    var cols = [];
+    var keys = Object.keys(data).slice(0, 200);
+    var rows = keys.map(function (k) {
+      var v = data[k];
+      var cells = {};
+      if (v !== null && typeof v === "object") {
+        Object.keys(v).forEach(function (c) {
+          if (cols.indexOf(c) === -1) cols.push(c);
+          cells[c] = typeof v[c] === "string" ? v[c] : fmt(v[c], true);
+        });
+      } else {
+        if (cols.indexOf("Değer") === -1) cols.push("Değer");
+        cells["Değer"] = typeof v === "string" ? v : fmt(v, true);
+      }
+      return { index: k, cells: cells };
+    });
+    return { cols: cols, rows: rows };
+  }
+
+  function post(level, text, loc) {
+    try {
+      window.parent.postMessage({ type: "IFRAME_LOG", level: level, message: (loc ? "[" + loc + "] " : "") + text }, "*");
+    } catch (e) {}
+  }
+
+  function add(level, text, loc, table) {
+    if (counts[level] === undefined) level = "log";
+    counts[level]++;
+    post(level, table ? "console.table (" + table.rows.length + " satır)" : text, loc);
+    var entry = { level: level, text: text, loc: loc, table: table };
+    entries.push(entry);
+    if (ui) {
+      var empty = ui.list.querySelector(".empty");
+      if (empty) empty.remove();
+      ui.list.appendChild(renderEntry(entry));
+    }
+    if (entries.length > MAX_ENTRIES) {
+      entries.shift();
+      if (ui && ui.list.firstChild) ui.list.removeChild(ui.list.firstChild);
+    }
+    if (ui) refresh(true);
+  }
+
+  function renderTable(table) {
+    var el = document.createElement("table");
+    var head = document.createElement("tr");
+    ["(index)"].concat(table.cols).forEach(function (c) {
+      var th = document.createElement("th");
+      th.textContent = c;
+      head.appendChild(th);
+    });
+    el.appendChild(head);
+    table.rows.forEach(function (r) {
+      var tr = document.createElement("tr");
+      var idx = document.createElement("td");
+      idx.textContent = r.index;
+      tr.appendChild(idx);
+      table.cols.forEach(function (c) {
+        var td = document.createElement("td");
+        td.textContent = r.cells[c] === undefined ? "" : r.cells[c];
+        tr.appendChild(td);
+      });
+      el.appendChild(tr);
+    });
+    return el;
+  }
+
+  function renderEntry(entry) {
+    var row = document.createElement("div");
+    row.className = "row " + entry.level;
+    var icon = document.createElement("span");
+    icon.className = "icon";
+    icon.textContent = entry.level === "error" ? "✖" : entry.level === "warn" ? "⚠" : entry.level === "info" ? "ℹ" : "›";
+    var msg = document.createElement("div");
+    msg.className = "msg";
+    if (entry.table) msg.appendChild(renderTable(entry.table));
+    else msg.textContent = entry.text;
+    row.appendChild(icon);
+    row.appendChild(msg);
+    if (entry.loc) {
+      var loc = document.createElement("span");
+      loc.className = "loc";
+      loc.textContent = entry.loc;
+      row.appendChild(loc);
+    }
+    return row;
+  }
+
+  function badge(kind, text) {
+    var b = document.createElement("span");
+    b.className = "badge " + kind;
+    b.textContent = text;
+    return b;
+  }
+
+  function hasPageContent() {
+    var body = document.body;
+    if (!body) return false;
+    if ((body.innerText || "").trim()) return true;
+    return !!body.querySelector("img,canvas,svg,video,iframe,input,button,select,textarea,table,hr");
+  }
+
+  function refresh(scrollToEnd) {
+    if (!ui) return;
+    var cls = "wrap";
+    if (MODE === "pill") {
+      if (!entries.length && !ui.expanded) cls += " hidden";
+      else if (!ui.expanded) cls += " pill";
+    } else if (!ui.expanded) {
+      cls += " collapsed";
+    } else if (!hasPageContent()) {
+      cls += " fill";
+    }
+    ui.wrap.className = cls;
+    ui.badges.textContent = "";
+    if (counts.error) ui.badges.appendChild(badge("e", counts.error + " hata"));
+    if (counts.warn) ui.badges.appendChild(badge("w", counts.warn + " uyarı"));
+    var plain = counts.log + counts.info;
+    if (plain || (!counts.error && !counts.warn)) ui.badges.appendChild(badge("n", plain + " mesaj"));
+    ui.toggle.textContent = ui.expanded ? "▾" : "▴";
+    if (!entries.length && !ui.list.firstChild) {
+      var empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "Henüz çıktı yok. console.log(...) ile buraya yazdırın; sayfaya çizmek için document.getElementById(\"app\") kullanın.";
+      ui.list.appendChild(empty);
+    }
+    if (scrollToEnd) ui.list.scrollTop = ui.list.scrollHeight;
+  }
+
+  function scheduleRefresh() {
+    if (refreshQueued) return;
+    refreshQueued = true;
+    requestAnimationFrame(function () {
+      refreshQueued = false;
+      refresh(false);
+    });
+  }
+
+  var THEME = LIGHT
+    ? "--bg:#ffffff;--bar:#f6f8fa;--fg:#1f2328;--muted:#656d76;--line:#d0d7de;--warn-bg:#fff8c5;--warn:#9a6700;--err-bg:#ffebe9;--err:#cf222e;--info:#0969da"
+    : "--bg:#0d1117;--bar:#161b22;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--warn-bg:rgba(187,128,9,.15);--warn:#d29922;--err-bg:rgba(248,81,73,.12);--err:#ff7b72;--info:#58a6ff";
+  var SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
+  var CSS =
+    ":host{all:initial;" + THEME + "}" +
+    ".wrap{position:fixed;left:0;right:0;bottom:0;height:42%;z-index:2147483646;display:flex;flex-direction:column;" +
+    "background:var(--bg);color:var(--fg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.25);" +
+    "font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}" +
+    ".wrap.fill{height:100%;border-top:0;box-shadow:none}" +
+    ".wrap.collapsed{height:auto}" +
+    ".wrap.collapsed .list{display:none}" +
+    ".wrap.hidden{display:none}" +
+    ".wrap.pill{left:auto;right:12px;bottom:12px;height:auto;border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3)}" +
+    ".wrap.pill .list,.wrap.pill .clear{display:none}" +
+    ".bar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--bar);border-bottom:1px solid var(--line);" +
+    "cursor:pointer;user-select:none;font:12px/1.5 " + SANS + "}" +
+    ".wrap.pill .bar{border-bottom:0;border-radius:999px;padding:6px 14px}" +
+    ".wrap.collapsed .bar{border-bottom:0}" +
+    ".title{font-weight:600}" +
+    ".badges{display:flex;gap:6px}" +
+    ".badge{padding:0 7px;border-radius:999px;font-size:11px;line-height:18px}" +
+    ".badge.e{background:var(--err-bg);color:var(--err)}" +
+    ".badge.w{background:var(--warn-bg);color:var(--warn)}" +
+    ".badge.n{color:var(--muted)}" +
+    ".sp{flex:1}" +
+    "button{all:unset;cursor:pointer;color:var(--muted);font-size:11px;padding:2px 6px;border-radius:4px}" +
+    "button:hover{color:var(--fg);background:var(--line)}" +
+    ".list{flex:1;overflow:auto}" +
+    ".row{display:flex;gap:8px;padding:4px 12px;border-bottom:1px solid var(--line);white-space:pre-wrap;word-break:break-word}" +
+    ".msg{flex:1;min-width:0;overflow-x:auto}" +
+    ".loc{color:var(--muted);flex-shrink:0;font-size:11px}" +
+    ".icon{width:12px;flex-shrink:0;text-align:center;color:var(--muted)}" +
+    ".row.warn{background:var(--warn-bg);color:var(--warn)}" +
+    ".row.error{background:var(--err-bg);color:var(--err)}" +
+    ".row.warn .icon,.row.error .icon{color:inherit}" +
+    ".row.info .msg{color:var(--info)}" +
+    ".empty{color:var(--muted);padding:10px 12px;font:12px/1.5 " + SANS + "}" +
+    "table{border-collapse:collapse;margin:2px 0;font-size:11.5px}" +
+    "th,td{border:1px solid var(--line);padding:2px 8px;text-align:left;vertical-align:top}" +
+    "th{background:var(--bar);font-weight:600}";
+
+  function buildUI() {
+    if (ui || !document.documentElement) return;
+    var host = document.createElement("ace-preview-console");
+    var root = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
+    var style = document.createElement("style");
+    style.textContent = CSS;
+    var wrap = document.createElement("div");
+    var bar = document.createElement("div");
+    bar.className = "bar";
+    var title = document.createElement("span");
+    title.className = "title";
+    title.textContent = "Konsol";
+    var badges = document.createElement("span");
+    badges.className = "badges";
+    var spacer = document.createElement("span");
+    spacer.className = "sp";
+    var clearBtn = document.createElement("button");
+    clearBtn.className = "clear";
+    clearBtn.textContent = "Temizle";
+    var toggle = document.createElement("button");
+    var list = document.createElement("div");
+    list.className = "list";
+    bar.appendChild(title);
+    bar.appendChild(badges);
+    bar.appendChild(spacer);
+    bar.appendChild(clearBtn);
+    bar.appendChild(toggle);
+    wrap.appendChild(bar);
+    wrap.appendChild(list);
+    root.appendChild(style);
+    root.appendChild(wrap);
+    // <body> yerine <html> altına eklenir: kullanıcı kodu document.body.innerHTML'i değiştirse de konsol kaybolmaz
+    document.documentElement.appendChild(host);
+    ui = { wrap: wrap, list: list, badges: badges, toggle: toggle, expanded: MODE === "panel" };
+    clearBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      console.clear();
+    });
+    bar.addEventListener("click", function () {
+      ui.expanded = !ui.expanded;
+      refresh(true);
+    });
+    for (var i = 0; i < entries.length; i++) list.appendChild(renderEntry(entries[i]));
+    if (MODE === "panel" && document.body && window.MutationObserver) {
+      new MutationObserver(scheduleRefresh).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+    refresh(true);
+  }
+
+  ["log", "info", "warn", "error", "debug", "dir"].forEach(function (name) {
+    var original = console[name];
+    console[name] = function () {
+      try { if (original) original.apply(console, arguments); } catch (e) {}
+      var level = name === "debug" || name === "dir" ? "log" : name;
+      add(level, formatArgs(Array.prototype.slice.call(arguments)), callerLocation());
+    };
+  });
+  var originalTable = console.table;
+  console.table = function (data) {
+    try { if (originalTable) originalTable.apply(console, arguments); } catch (e) {}
+    if (data !== null && typeof data === "object") add("log", "", callerLocation(), tableFrom(data));
+    else add("log", formatArgs([data]), callerLocation());
+  };
+  console.clear = function () {
+    entries = [];
+    counts = { log: 0, info: 0, warn: 0, error: 0 };
+    if (ui) {
+      ui.list.textContent = "";
+      refresh(false);
+    }
+  };
+  console.time = function (label) {
+    timers[label || "default"] = performance.now();
+  };
+  console.timeEnd = function (label) {
+    label = label || "default";
+    if (timers[label] === undefined) return;
+    add("info", label + ": " + (performance.now() - timers[label]).toFixed(2) + " ms", callerLocation());
+    delete timers[label];
+  };
+  console.count = function (label) {
+    label = label || "default";
+    counters[label] = (counters[label] || 0) + 1;
+    add("log", label + ": " + counters[label], callerLocation());
+  };
+  console.assert = function (condition) {
+    if (condition) return;
+    var rest = Array.prototype.slice.call(arguments, 1);
+    add("error", "Assertion failed" + (rest.length ? ": " + formatArgs(rest) : ""), callerLocation());
+  };
+
+  window.addEventListener("error", function (e) {
+    var target = e.target;
+    if (target && target !== window && target.tagName) {
+      add("error", "Kaynak yüklenemedi: <" + target.tagName.toLowerCase() + "> " + (target.src || target.href || ""), "");
+      return;
+    }
+    var message = e.message || "Bilinmeyen hata";
+    if (/^(Uncaught )?Script error\.?$/.test(message)) message = "Harici bir betikte hata oluştu (tarayıcı ayrıntıyı gizledi).";
+    add("error", message, where(e.lineno) || (e.error ? locateFromStack(e.error.stack) : ""));
+  }, true);
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var reason = e.reason;
+    add("error", "Yakalanmamış Promise hatası: " + fmt(reason, false), reason && reason.stack ? locateFromStack(reason.stack) : "");
+  });
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildUI);
+  else buildUI();
+}
+
+function previewBridgePiece() {
+  return { text: "<script>(" + previewConsoleBridge.toString() + ")(__ACE_PV_CONFIG__);</script>", bridge: true };
+}
+
+// Parçaları birleştirir ve "belge satırı → dosya:satır" eşlem tablosunu üretir,
+// böylece önizlemedeki hatalar "script.js:12" gibi editördeki satırla gösterilir.
+function assemblePreviewDocument(pieces, mode) {
+  const map = [];
+  let line = 1;
+  pieces.forEach(piece => {
+    const newlines = countNewlines(piece.text);
+    if (piece.file) map.push([line, line + newlines, piece.file, piece.line || 1]);
+    line += newlines;
+  });
+  const config = inlineJSON({ map, mode, light: !!isLightTheme });
+  return pieces.map(piece => (piece.bridge ? piece.text.replace("__ACE_PV_CONFIG__", () => config) : piece.text)).join("");
+}
+
+// <link href="style.css"> ve <script src="script.js"> etiketlerini açık sekmelerin güncel içeriğiyle değiştirir
+function resolvePreviewAsset(tag, ctx) {
+  const isScript = /^<script/i.test(tag);
+  const urlMatch = tag.match(isScript ? /\ssrc\s*=\s*["']([^"']*)["']/i : /\shref\s*=\s*["']([^"']*)["']/i);
+  if (!urlMatch) return null;
+  const url = urlMatch[1].trim();
+  if (!url || isExternalAssetUrl(url)) return null; // CDN vb. dış adreslere dokunma
+  if (!isScript && !/\srel\s*=\s*["']?stylesheet/i.test(tag) && !/\.css$/i.test(url.split(/[?#]/)[0])) return null; // favicon, manifest vb.
+
+  const tab = findTabByFileName(assetFileName(url), isScript ? "javascript" : "css");
+  if (!tab) {
+    ctx.missing.push(url);
+    // Göreli yol önizlemede IDE'nin kendi dosyalarına (ace_demo/style.css, script.js) gitmesin diye etiketi kaldır
+    return { pieces: [{ text: `<!-- ${url.replace(/-{2,}/g, "-")}: açık sekmelerde bulunamadı -->` }] };
+  }
+
+  ctx.linked.push(tab.label);
+  const content = filesState[tab.id] !== undefined ? filesState[tab.id] : "";
+  const fileAttr = escapePreviewHTML(tab.label);
+  if (isScript) {
+    const isModule = /\stype\s*=\s*["']?module/i.test(tag);
+    return {
+      deferred: isModule || /\sdefer\b/i.test(tag),
+      label: tab.label,
+      pieces: [
+        { text: `<script${isModule ? ' type="module"' : ""} data-file="${fileAttr}">` },
+        { text: escapeInlineScript(content), file: tab.label, line: 1 },
+        { text: "</script>" }
+      ]
+    };
+  }
+  return {
+    pieces: [
+      { text: `<style data-file="${fileAttr}">` },
+      { text: content.replace(/<\/style/gi, "<\\/style"), file: tab.label, line: 1 },
+      { text: "</style>" }
+    ]
+  };
+}
+
+// HTML sayfasını önizleme belgesine çevirir: konsol köprüsünü ekler, bağlı CSS/JS sekmelerini satır içine alır
+function buildHtmlPreviewDocument(html, fileLabel, options = {}) {
+  const ctx = { linked: [], missing: [] };
+  const lower = html.toLowerCase();
+  const bodyEnd = lower.lastIndexOf("</body");
+  const deferAt = bodyEnd >= 0 ? bodyEnd : html.length;
+  const events = [];
+
+  const TAG_RE = /<link\b[^>]*>|<script\b[^>]*\ssrc\s*=\s*["'][^"']*["'][^>]*>\s*<\/script\s*>/gi;
+  let match;
+  while ((match = TAG_RE.exec(html)) !== null) {
+    const resolved = resolvePreviewAsset(match[0], ctx);
+    if (!resolved) continue;
+    if (resolved.deferred && match.index < deferAt) {
+      // Satır içi betiklerde defer çalışmaz; DOM hazır olsun diye sayfa sonuna taşı
+      events.push({ at: match.index, len: match[0].length, pieces: [{ text: `<!-- ${resolved.label}: defer nedeniyle sayfa sonunda çalıştırılıyor -->` }] });
+      events.push({ at: deferAt, len: 0, order: 2, pieces: resolved.pieces });
+    } else {
+      events.push({ at: match.index, len: match[0].length, pieces: resolved.pieces });
+    }
+  }
+
+  // Konsol köprüsü: <head> açılışının hemen ardına (yoksa <html> veya <!DOCTYPE> ardına)
+  const anchor = /<head\b[^>]*>/i.exec(html) || /<html\b[^>]*>/i.exec(html) || /<!doctype[^>]*>/i.exec(html);
+  events.push({ at: anchor ? anchor.index + anchor[0].length : 0, len: 0, order: 0, pieces: [previewBridgePiece()] });
+
+  // CSS sekmesi bu sayfaya bağlı değilse sonuna ekle (sayfanın kendi stillerini ezebilsin)
+  if (options.extraCss && !ctx.linked.includes(options.extraCss.label)) {
+    const headEnd = lower.indexOf("</head");
+    events.push({
+      at: headEnd >= 0 ? headEnd : html.length, len: 0, order: 1,
+      pieces: [
+        { text: `<style data-file="${escapePreviewHTML(options.extraCss.label)}">` },
+        { text: options.extraCss.code.replace(/<\/style/gi, "<\\/style"), file: options.extraCss.label, line: 1 },
+        { text: "</style>" }
+      ]
+    });
+    ctx.linked.push(options.extraCss.label);
+  }
+
+  events.sort((a, b) => (a.at - b.at) || (a.len - b.len) || ((a.order || 0) - (b.order || 0)));
+
+  const pieces = [];
+  let pos = 0;
+  let line = 1;
+  const copyUntil = end => {
+    if (end <= pos) return;
+    const text = html.slice(pos, end);
+    pieces.push({ text, file: fileLabel, line });
+    line += countNewlines(text);
+    pos = end;
+  };
+  events.forEach(ev => {
+    if (ev.at < pos) return;
+    copyUntil(ev.at);
+    pieces.push(...ev.pieces);
+    if (ev.len) {
+      line += countNewlines(html.substr(ev.at, ev.len));
+      pos = ev.at + ev.len;
+    }
+  });
+  copyUntil(html.length);
+
+  return { doc: assemblePreviewDocument(pieces, options.consoleMode || "pill"), linked: ctx.linked, missing: ctx.missing };
+}
+
+function buildCssSampleDocument(css, label) {
+  return assemblePreviewDocument([
+    { text: '<!DOCTYPE html>\n<html lang="tr">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' },
+    previewBridgePiece(),
+    { text: `\n<style data-file="${escapePreviewHTML(label)}">` },
+    { text: css.replace(/<\/style/gi, "<\\/style"), file: label, line: 1 },
+    { text: "</style>\n</head>\n<body>" + CSS_PREVIEW_SAMPLE_BODY + "\n</body>\n</html>\n" }
+  ], "pill");
+}
+
+function buildJavaScriptPreviewDocument(code, label, themeStyles) {
+  // import/export içeren kod modül olarak çalıştırılır (ör. import x from "https://esm.sh/...")
+  const isModule = /^\s*(import\s+[\w{*]|import\s*["']|export\s)/m.test(code);
+  return assemblePreviewDocument([
+    { text: '<!DOCTYPE html>\n<html lang="tr">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<style>' + themeStyles + JS_PREVIEW_BASE_CSS + "</style>\n" },
+    previewBridgePiece(),
+    { text: '\n</head>\n<body>\n<main id="app"></main>\n<script' + (isModule ? ' type="module"' : "") + ">\n" },
+    { text: escapeInlineScript(code), file: label, line: 1 },
+    { text: "\n</script>\n</body>\n</html>\n" }
+  ], "panel");
+}
+
+function logPreviewAssets(result) {
+  if (result.linked.length) logToConsole(`Önizlemeye bağlanan sekmeler: ${result.linked.join(", ")}`, "api-call");
+  if (result.missing.length) logToConsole(`Bulunamayan dosyalar: ${result.missing.join(", ")} (aynı adla bir sekme açarsanız önizlemeye bağlanır)`, "result-warn");
+}
+
+// Python ve SQL sonuç sayfaları için ortak çerçeve
+function previewShellDocument(themeStyles, parts) {
+  return `<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>${themeStyles}${PREVIEW_SHELL_CSS}</style>
+</head>
+<body class="${isLightTheme ? "pv-light" : ""}">
+<header class="pv-head"><span class="pv-title" lang="en">${escapePreviewHTML(parts.title)}</span>${parts.badge || ""}</header>
+${parts.body}
+</body>
+</html>`;
+}
+
+function previewLoadingBlock(title, detail) {
+  return `<div class="pv-loading"><span class="pv-spinner"></span><div><b>${escapePreviewHTML(title)}</b>${detail ? `<br><span class="pv-muted">${escapePreviewHTML(detail)}</span>` : ""}</div></div>`;
+}
+
+// ----------------------------------------------------------------------
+// PYTHON — Pyodide (WebAssembly ile tarayıcıda çalışan gerçek CPython)
+// Yorumlayıcı, ana sayfadan izole (sandbox) gizli bir iframe içindeki bir
+// Web Worker'da çalışır: bir kez yüklenir, sonsuz döngüde worker öldürülür.
+// ----------------------------------------------------------------------
+function pythonWorkerMain(indexURL) {
+  importScripts(indexURL + "pyodide.js");
+  var pyodide = null;
+  var runCode = null;
+  var output = [];
+  var outputSize = 0;
+  var truncated = false;
+  var OUTPUT_LIMIT = 200000;
+  var decoders = { out: new TextDecoder(), err: new TextDecoder() };
+
+  function pushOutput(stream, text) {
+    if (!text) return;
+    if (outputSize >= OUTPUT_LIMIT) {
+      truncated = true;
+      return;
+    }
+    if (outputSize + text.length > OUTPUT_LIMIT) {
+      text = text.slice(0, OUTPUT_LIMIT - outputSize);
+      truncated = true;
+    }
+    outputSize += text.length;
+    var last = output[output.length - 1];
+    if (last && last.s === stream) last.t += text;
+    else output.push({ s: stream, t: text });
+  }
+
+  var RUNNER = [
+    "import sys, types, traceback, linecache",
+    "def __ace_run(src):",
+    "    linecache.cache['main.py'] = (len(src), None, src.splitlines(True), 'main.py')",
+    "    prev_main = sys.modules.get('__main__')",
+    "    mod = types.ModuleType('__main__')",
+    "    mod.__file__ = 'main.py'",
+    "    sys.modules['__main__'] = mod",
+    "    sys.argv = ['main.py']",
+    "    try:",
+    "        exec(compile(src, 'main.py', 'exec'), mod.__dict__)",
+    "    except SystemExit as e:",
+    "        code = e.code",
+    "        if code is None or code is False:",
+    "            return 0, ''",
+    "        if isinstance(code, int):",
+    "            return code, ''",
+    "        return 1, str(code)",
+    "    except BaseException:",
+    "        et, ev, tb = sys.exc_info()",
+    "        return 1, ''.join(traceback.format_exception(et, ev, tb.tb_next if tb else None))",
+    "    finally:",
+    "        sys.stdout.flush()",
+    "        sys.stderr.flush()",
+    "        if prev_main is not None:",
+    "            sys.modules['__main__'] = prev_main",
+    "    return 0, ''"
+  ].join("\n");
+
+  var ready = loadPyodide({ indexURL: indexURL }).then(function (py) {
+    pyodide = py;
+    py.setStdout({ write: function (buf) { pushOutput("out", decoders.out.decode(buf, { stream: true })); return buf.length; } });
+    py.setStderr({ write: function (buf) { pushOutput("err", decoders.err.decode(buf, { stream: true })); return buf.length; } });
+    py.setStdin({ stdin: function () { return null; } });
+    py.runPython(RUNNER);
+    runCode = py.globals.get("__ace_run");
+    postMessage({ type: "ready", version: py.runPython("import sys; sys.version.split()[0]"), pyodide: py.version });
+  }, function (err) {
+    postMessage({ type: "fatal", message: "Pyodide yüklenemedi: " + (err && err.message ? err.message : String(err)) });
+  });
+
+  self.onmessage = function (e) {
+    var msg = e.data;
+    if (!msg || msg.type !== "run") return;
+    ready.then(function () {
+      if (!pyodide) return;
+      output = [];
+      outputSize = 0;
+      truncated = false;
+      return pyodide.loadPackagesFromImports(msg.code, {
+        messageCallback: function (text) {
+          // Yalnızca gerçek paket indirmelerini göster (her çalıştırmada ekran titremesin)
+          if (/^Loading /.test(text)) postMessage({ type: "status", id: msg.id, text: text.replace(/^Loading /, "Paket yükleniyor: ") });
+        },
+        errorCallback: function (text) { pushOutput("err", text + "\n"); }
+      }).catch(function () {}).then(function () {
+        postMessage({ type: "started", id: msg.id });
+        var t0 = performance.now();
+        var exitCode = 0;
+        var tb = "";
+        try {
+          var res = runCode(msg.code);
+          var arr = res.toJs();
+          res.destroy();
+          exitCode = arr[0];
+          tb = arr[1];
+        } catch (err) {
+          exitCode = 1;
+          tb = String(err && err.message ? err.message : err);
+        }
+        postMessage({ type: "result", id: msg.id, output: output, truncated: truncated, exitCode: exitCode, traceback: tb, ms: performance.now() - t0 });
+      });
+    });
+  };
+}
+
+// Gizli, sandbox'lı iframe'in içinde çalışır: worker'ı başlatır ve mesajları ana sayfaya aktarır
+function pythonRunnerFrameMain(workerSource) {
+  var worker;
+  try {
+    worker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" })));
+  } catch (err) {
+    parent.postMessage({ __aceRunner: "python", type: "fatal", message: "Python çalışma ortamı başlatılamadı: " + err.message }, "*");
+    return;
+  }
+  worker.onmessage = function (e) {
+    var data = e.data || {};
+    data.__aceRunner = "python";
+    parent.postMessage(data, "*");
+  };
+  worker.onerror = function (e) {
+    parent.postMessage({ __aceRunner: "python", type: "fatal", message: (e && e.message) || "Python çalışma ortamı hatası" }, "*");
+  };
+  window.addEventListener("message", function (e) {
+    if (e.source === parent && e.data && e.data.type === "run") worker.postMessage(e.data);
+  });
+}
+
+function buildPythonTerminalDocument(state, req, version) {
+  let badge = "";
+  let body = "";
+  if (state.phase === "loading") {
+    badge = '<span class="pv-badge pv-busy">Yükleniyor</span>';
+    body = previewLoadingBlock("Python yorumlayıcısı yükleniyor…", "İlk çalıştırmada tarayıcıya yaklaşık 10 MB indirilir; sonraki çalıştırmalar anında olur.");
+  } else if (state.phase === "running") {
+    badge = '<span class="pv-badge pv-busy">Çalışıyor</span>';
+    body = previewLoadingBlock(state.statusText || "Kod çalıştırılıyor…", "");
+  } else if (state.phase === "timeout") {
+    badge = '<span class="pv-badge pv-bad">Durduruldu</span>';
+    body = `<div class="pv-alert pv-alert-bad">Kod ${PYTHON_RUN_TIMEOUT_MS / 1000} saniye içinde bitmedi ve durduruldu. Sonsuz bir döngü (ör. <code>while True:</code>) olabilir. Kodu düzelttiğinizde Python yeniden başlatılır.</div>`;
+  } else if (state.phase === "error") {
+    badge = '<span class="pv-badge pv-bad">Hata</span>';
+    body = `<div class="pv-alert pv-alert-bad">${escapePreviewHTML(state.message || "Bilinmeyen hata")}</div>`;
+  } else {
+    const ok = state.exitCode === 0 && !state.traceback;
+    badge = ok ? '<span class="pv-badge pv-ok">Başarılı</span>' : '<span class="pv-badge pv-bad">Hata</span>';
+    let out = (state.output || []).map(chunk => `<span class="pv-s-${chunk.s}">${escapePreviewHTML(chunk.t)}</span>`).join("");
+    if (state.truncated) out += '<span class="pv-muted">\n… çıktı çok uzun olduğu için kısaltıldı.</span>';
+    if (state.traceback) out += `<span class="pv-tb">${out && !/\n$/.test(out) ? "\n" : ""}${escapePreviewHTML(state.traceback.replace(/\s+$/, ""))}</span>`;
+    if (!out) out = '<span class="pv-muted">[Program çıktı üretmedi]</span>';
+    let hint = "";
+    if (/EOFError/.test(state.traceback || "")) {
+      hint = '<div class="pv-alert pv-alert-warn">Önizlemede klavyeden giriş (<code>input()</code>) desteklenmiyor. Değeri koda doğrudan yazarak deneyin, ör. <code>ad = "Arda"</code>.</div>';
+    } else if (/ModuleNotFoundError/.test(state.traceback || "")) {
+      hint = '<div class="pv-alert pv-alert-warn">Bu modül tarayıcıdaki Python ortamında (Pyodide) bulunmuyor. Standart kütüphane ve numpy, pandas gibi Pyodide paketleri kullanılabilir.</div>';
+    }
+    body = `<pre class="pv-term">${out}</pre>${hint}<div class="pv-foot ${ok ? "ok" : "bad"}">Process finished with exit code ${escapePreviewHTML(state.exitCode)} · ${formatPreviewDuration(state.ms)}</div>`;
+  }
+  return previewShellDocument(req.themeStyles, {
+    title: `Terminal — Python ${version || "3"} (Pyodide)`,
+    badge,
+    body: `<div class="pv-cmd"><span class="pv-prompt">$</span> python ${escapePreviewHTML(req.label)}</div>${body}`
+  });
+}
+
+const pythonPreview = {
+  frame: null,
+  state: "idle", // idle | booting | ready
+  version: "",
+  seq: 0,
+  current: null,
+  pending: null,
+  runTimer: null,
+  bootTimer: null,
+  statusTimer: null,
+
+  run(code, label, themeStyles) {
+    this.pending = { id: ++this.seq, code, label, themeStyles };
+    if (this.state === "idle") this.boot();
+    if (this.state === "booting") {
+      this.render({ phase: "loading" }, this.pending);
+      return;
+    }
+    this.pump();
+  },
+
+  boot() {
+    this.destroy();
+    this.state = "booting";
+    const workerSource = "(" + pythonWorkerMain.toString() + ")(" + JSON.stringify(PYODIDE_INDEX_URL) + ");";
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.setAttribute("aria-hidden", "true");
+    frame.tabIndex = -1;
+    frame.style.cssText = "position:absolute;width:0;height:0;border:0;visibility:hidden;";
+    frame.srcdoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body><script>(' +
+      pythonRunnerFrameMain.toString() + ")(" + inlineJSON(workerSource) + ");</script></body></html>";
+    document.body.appendChild(frame);
+    this.frame = frame;
+    this.bootTimer = setTimeout(() => this.fail("Python yorumlayıcısı yüklenemedi (zaman aşımı). İnternet bağlantınızı kontrol edip tekrar deneyin."), PYTHON_BOOT_TIMEOUT_MS);
+    logToConsole("[Python] Pyodide (tarayıcıda çalışan CPython) yükleniyor...", "api-call");
+  },
+
+  destroy() {
+    clearTimeout(this.runTimer);
+    clearTimeout(this.bootTimer);
+    clearTimeout(this.statusTimer);
+    if (this.frame) this.frame.remove(); // iframe kaldırılınca içindeki worker da sonlanır
+    this.frame = null;
+    this.state = "idle";
+    this.current = null;
+  },
+
+  pump() {
+    if (this.state !== "ready" || this.current || !this.pending) return;
+    const req = this.current = this.pending;
+    this.pending = null;
+    clearTimeout(this.statusTimer);
+    this.statusTimer = setTimeout(() => {
+      if (this.current === req) this.render({ phase: "running" }, req);
+    }, 250);
+    this.frame.contentWindow.postMessage({ type: "run", id: req.id, code: req.code }, "*");
+  },
+
+  onMessage(data) {
+    switch (data.type) {
+      case "ready":
+        clearTimeout(this.bootTimer);
+        this.state = "ready";
+        this.version = data.version || "";
+        logToConsole(`[Python] Python ${this.version} hazır (Pyodide ${data.pyodide || ""}).`, "result-success");
+        this.pump();
+        break;
+      case "status":
+        if (this.current && data.id === this.current.id) this.render({ phase: "running", statusText: data.text }, this.current);
+        break;
+      case "started":
+        if (this.current && data.id === this.current.id) {
+          const req = this.current;
+          clearTimeout(this.runTimer);
+          this.runTimer = setTimeout(() => this.timeout(req), PYTHON_RUN_TIMEOUT_MS);
+        }
+        break;
+      case "result": {
+        if (!this.current || data.id !== this.current.id) break;
+        clearTimeout(this.runTimer);
+        clearTimeout(this.statusTimer);
+        const req = this.current;
+        this.current = null;
+        if (!this.pending) {
+          this.render(Object.assign({ phase: "done" }, data), req);
+          this.log(data);
+        }
+        this.pump();
+        break;
+      }
+      case "fatal":
+        this.fail(data.message);
+        break;
+    }
+  },
+
+  timeout(req) {
+    this.destroy();
+    this.render({ phase: "timeout" }, req);
+    logToConsole(`[Python] Kod ${PYTHON_RUN_TIMEOUT_MS / 1000} sn içinde bitmedi ve durduruldu (sonsuz döngü olabilir).`, "result-error");
+    if (this.pending) this.boot();
+  },
+
+  fail(message) {
+    const req = this.current || this.pending;
+    this.destroy();
+    this.pending = null;
+    if (req) this.render({ phase: "error", message }, req);
+    logToConsole("[Python] " + message, "result-error");
+  },
+
+  render(state, req) {
+    if (document.getElementById("mode-select").value !== "python") return; // kullanıcı başka dile geçtiyse önizlemeyi ezme
+    const iframe = document.getElementById("preview-iframe");
+    if (iframe) iframe.srcdoc = buildPythonTerminalDocument(state, req, this.version);
+  },
+
+  log(data) {
+    if (data.traceback) {
+      logToConsole("[Python] " + data.traceback.trim().split("\n").pop(), "result-error");
+    } else {
+      logToConsole(`[Python] Kod çalıştı (${formatPreviewDuration(data.ms)}, exit code ${data.exitCode}).`, data.exitCode === 0 ? "result-success" : "result-warn");
+    }
+  }
+};
+
+window.addEventListener("message", function (e) {
+  if (pythonPreview.frame && e.source === pythonPreview.frame.contentWindow && e.data && e.data.__aceRunner === "python") {
+    pythonPreview.onMessage(e.data);
+  }
+});
+
+// ----------------------------------------------------------------------
+// SQL — sql.js (WebAssembly ile derlenmiş gerçek SQLite), Web Worker içinde.
+// Her çalıştırmada örnek veritabanı sıfırdan kurulur; takılan sorgu 5 sn'de durdurulur.
+// ----------------------------------------------------------------------
+function sqlWorkerMain(baseURL) {
+  importScripts(baseURL + "sql-wasm.js");
+  var ready = initSqlJs({ locateFile: function (file) { return baseURL + file; } });
+  var ROW_LIMIT = 500;
+
+  function cell(v) {
+    return v instanceof Uint8Array ? "[BLOB " + v.length + " bayt]" : v;
+  }
+  function quoteIdent(name) {
+    return '"' + String(name).replace(/"/g, '""') + '"';
+  }
+  function firstKeyword(sql) {
+    var stripped = sql.replace(/^(\s|--[^\n]*(\n|$)|\/\*[\s\S]*?\*\/)*/, "");
+    var m = stripped.match(/^[a-zA-Z]+/);
+    return m ? m[0].toUpperCase() : "";
+  }
+
+  self.onmessage = function (e) {
+    var msg = e.data;
+    if (!msg || msg.type !== "run") return;
+    ready.then(function (SQL) {
+      postMessage({ type: "started", id: msg.id });
+      var started = performance.now();
+      var db = new SQL.Database();
+      var results = [];
+      var error = null;
+      var index = 0;
+      try {
+        db.exec(msg.seed);
+      } catch (err) {
+        error = { index: 0, message: "Örnek veritabanı kurulamadı: " + err.message, sql: "" };
+      }
+      if (!error) {
+        var it = db.iterateStatements(msg.code);
+        var stmt = null;
+        try {
+          while (true) {
+            stmt = null;
+            var next = it.next();
+            if (next.done) break;
+            stmt = next.value;
+            index++;
+            var t0 = performance.now();
+            var columns = stmt.getColumnNames();
+            var rows = [];
+            var total = 0;
+            while (stmt.step()) {
+              total++;
+              if (rows.length < ROW_LIMIT) rows.push(stmt.get().map(cell));
+            }
+            var sqlText = stmt.getSQL();
+            results.push({
+              index: index, sql: sqlText, keyword: firstKeyword(sqlText), columns: columns,
+              rows: rows, total: total, changes: db.getRowsModified(), ms: performance.now() - t0
+            });
+          }
+        } catch (err) {
+          error = {
+            index: stmt ? index : index + 1,
+            message: err && err.message ? err.message : String(err),
+            sql: stmt ? stmt.getSQL() : (it.getRemainingSQL ? it.getRemainingSQL() : "")
+          };
+        }
+      }
+      var tables = [];
+      try {
+        var list = db.exec("SELECT name, type FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY type, name");
+        if (list.length) {
+          list[0].values.forEach(function (r) {
+            var info = db.exec("PRAGMA table_info(" + quoteIdent(r[0]) + ")");
+            var count = null;
+            if (r[1] === "table") {
+              try { count = db.exec("SELECT COUNT(*) FROM " + quoteIdent(r[0]))[0].values[0][0]; } catch (e2) {}
+            }
+            tables.push({
+              name: r[0], type: r[1], count: count,
+              columns: info.length ? info[0].values.map(function (c) { return { name: c[1], type: c[2], pk: !!c[5] }; }) : []
+            });
+          });
+        }
+      } catch (e3) {}
+      db.close();
+      postMessage({ type: "result", id: msg.id, results: results, error: error, tables: tables, ms: performance.now() - started });
+    }, function (err) {
+      postMessage({ type: "fatal", message: "SQLite yüklenemedi: " + (err && err.message ? err.message : String(err)) });
+    });
+  };
+}
+
+function cleanSqlForDisplay(sql) {
+  return String(sql || "")
+    .replace(/^(\s|--[^\n]*(\n|$)|\/\*[\s\S]*?\*\/)*/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+}
+
+function sqlCommandMessage(r) {
+  const names = { table: "Tablo", view: "Görünüm", index: "İndeks", trigger: "Tetikleyici" };
+  const obj = r.sql.match(/\b(?:create|drop)\s+(?:temp(?:orary)?\s+)?(?:unique\s+)?(table|view|index|trigger)\s+(?:if\s+(?:not\s+)?exists\s+)?["`[]?([\w.]+)/i);
+  switch (r.keyword) {
+    case "INSERT":
+    case "REPLACE": return `${r.changes} satır eklendi`;
+    case "UPDATE": return `${r.changes} satır güncellendi`;
+    case "DELETE": return `${r.changes} satır silindi`;
+    case "CREATE": return obj ? `${names[obj[1].toLowerCase()]} oluşturuldu: ${obj[2]}` : "Nesne oluşturuldu";
+    case "DROP": return obj ? `${names[obj[1].toLowerCase()]} silindi: ${obj[2]}` : "Nesne silindi";
+    case "ALTER": return "Tablo yapısı değiştirildi";
+    case "BEGIN":
+    case "COMMIT":
+    case "END":
+    case "ROLLBACK": return `İşlem (transaction): ${r.keyword}`;
+    default: return "Komut başarıyla çalıştırıldı";
+  }
+}
+
+function renderSqlValueCell(v) {
+  if (v === null || v === undefined) return '<td class="pv-null">NULL</td>';
+  if (typeof v === "number") return `<td class="pv-num">${escapePreviewHTML(v)}</td>`;
+  return `<td>${escapePreviewHTML(v)}</td>`;
+}
+
+function renderSqlResultCard(r) {
+  const head = `<div class="pv-card-head"><b>#${r.index}</b><span class="pv-kw">${escapePreviewHTML(r.keyword || "SQL")}</span><span class="pv-sql">${escapePreviewHTML(cleanSqlForDisplay(r.sql))}</span>`;
+  if (!r.columns.length) {
+    return `<div class="pv-card">${head}<span class="pv-meta">${formatPreviewDuration(r.ms)}</span></div><div class="pv-msg">✓ ${escapePreviewHTML(sqlCommandMessage(r))}</div></div>`;
+  }
+  const headerCells = r.columns.map(c => `<th>${escapePreviewHTML(c)}</th>`).join("");
+  const bodyRows = r.rows.length
+    ? r.rows.map(row => `<tr>${row.map(renderSqlValueCell).join("")}</tr>`).join("")
+    : `<tr><td class="pv-empty" colspan="${r.columns.length}">Sorgu satır döndürmedi.</td></tr>`;
+  const note = r.total > r.rows.length ? `<div class="pv-note">İlk ${r.rows.length} satır gösteriliyor (toplam ${r.total}).</div>` : "";
+  return `<div class="pv-card">${head}<span class="pv-meta">${r.total} satır · ${formatPreviewDuration(r.ms)}</span></div>` +
+    `<div class="pv-table-wrap"><table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>${note}</div>`;
+}
+
+function renderSqlSchema(tables, open) {
+  if (!tables || !tables.length) return "";
+  const cards = tables.map(t => {
+    const cols = t.columns.map(c => `<div class="pv-col"><span class="${c.pk ? "pv-pk" : ""}">${c.pk ? "🔑 " : ""}${escapePreviewHTML(c.name)}</span><span>${escapePreviewHTML(c.type || "")}</span></div>`).join("");
+    const meta = t.type === "view" ? "görünüm" : (t.count === null ? "" : `${t.count} satır`);
+    return `<div class="pv-schema-table"><b><span>${escapePreviewHTML(t.name)}</span><span class="pv-muted">${meta}</span></b>${cols}</div>`;
+  }).join("");
+  return `<details class="pv-schema"${open ? " open" : ""}><summary>Veritabanı şeması · ${tables.length} tablo (örnek veriler her çalıştırmada sıfırlanır)</summary><div class="pv-schema-grid">${cards}</div></details>`;
+}
+
+function buildSqlResultDocument(state, req) {
+  let badge = "";
+  let body = "";
+  if (state.phase === "running") {
+    badge = '<span class="pv-badge pv-busy">Çalışıyor</span>';
+    body = previewLoadingBlock("Sorgu çalıştırılıyor…", "");
+  } else if (state.phase === "timeout") {
+    badge = '<span class="pv-badge pv-bad">Durduruldu</span>';
+    body = `<div class="pv-alert pv-alert-bad">Sorgu ${SQL_RUN_TIMEOUT_MS / 1000} saniye içinde bitmedi ve durduruldu. Sonu gelmeyen bir <code>WITH RECURSIVE</code> sorgusu olabilir; <code>LIMIT</code> ekleyip tekrar deneyin.</div>`;
+  } else if (state.phase === "error") {
+    badge = '<span class="pv-badge pv-bad">Hata</span>';
+    body = `<div class="pv-alert pv-alert-bad">${escapePreviewHTML(state.message || "Bilinmeyen hata")}</div>`;
+  } else {
+    const results = state.results || [];
+    const hasQueryResult = results.some(r => r.columns.length);
+    badge = state.error ? '<span class="pv-badge pv-bad">Hata</span>' : '<span class="pv-badge pv-ok">Başarılı</span>';
+    body = results.map(renderSqlResultCard).join("");
+    if (state.error) {
+      body += `<div class="pv-card bad"><div class="pv-card-head"><b>#${state.error.index}</b><span class="pv-kw">HATA</span><span class="pv-sql">${escapePreviewHTML(cleanSqlForDisplay(state.error.sql))}</span></div><div class="pv-msg bad">✖ ${escapePreviewHTML(state.error.message)}</div></div>`;
+    } else if (!results.length) {
+      body += '<div class="pv-alert pv-alert-warn">Çalıştırılacak SQL ifadesi bulunamadı. Örnek: <code>SELECT * FROM users;</code></div>';
+    }
+    const summary = state.error
+      ? `${results.length} ifade çalıştı, #${state.error.index}. ifadede hata oluştu`
+      : `${results.length} ifade başarıyla çalıştı`;
+    body += `<div class="pv-summary">${summary} · ${formatPreviewDuration(state.ms)}</div>`;
+    body += renderSqlSchema(state.tables, !hasQueryResult);
+  }
+  return previewShellDocument(req.themeStyles, { title: `SQLite — ${req.label}`, badge, body });
+}
+
+const sqlPreview = {
+  worker: null,
+  workerUrl: null,
+  seq: 0,
+  current: null,
+  pending: null,
+  runTimer: null,
+  statusTimer: null,
+
+  run(code, label, themeStyles) {
+    this.pending = { id: ++this.seq, code, label, themeStyles };
+    this.pump();
+  },
+
+  ensureWorker() {
+    if (this.worker) return true;
+    try {
+      const source = "(" + sqlWorkerMain.toString() + ")(" + JSON.stringify(SQLJS_BASE_URL) + ");";
+      this.workerUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+      this.worker = new Worker(this.workerUrl);
+      this.worker.onmessage = e => this.onMessage(e.data || {});
+      this.worker.onerror = e => this.fail((e && e.message) || "SQLite çalışma ortamı hatası");
+      return true;
+    } catch (err) {
+      this.fail("SQLite başlatılamadı: " + err.message);
+      return false;
+    }
+  },
+
+  pump() {
+    if (this.current || !this.pending) return;
+    if (!this.ensureWorker()) return;
+    const req = this.current = this.pending;
+    this.pending = null;
+    clearTimeout(this.statusTimer);
+    this.statusTimer = setTimeout(() => {
+      if (this.current === req) this.render({ phase: "running" }, req);
+    }, 250);
+    // İlk çalıştırmada SQLite (WASM) indirilir; asıl süre sınırı "started" mesajıyla başlar
+    clearTimeout(this.runTimer);
+    this.runTimer = setTimeout(() => this.fail("SQLite yüklenemedi (zaman aşımı). İnternet bağlantınızı kontrol edin."), SQL_BOOT_TIMEOUT_MS);
+    this.worker.postMessage({ type: "run", id: req.id, code: req.code, seed: SQL_PREVIEW_SEED });
+  },
+
+  onMessage(data) {
+    if (data.type === "fatal") {
+      this.fail(data.message);
+      return;
+    }
+    if (!this.current || data.id !== this.current.id) return;
+    if (data.type === "started") {
+      const req = this.current;
+      clearTimeout(this.runTimer);
+      this.runTimer = setTimeout(() => this.timeout(req), SQL_RUN_TIMEOUT_MS);
+      return;
+    }
+    if (data.type !== "result") return;
+    clearTimeout(this.runTimer);
+    clearTimeout(this.statusTimer);
+    const req = this.current;
+    this.current = null;
+    if (!this.pending) {
+      this.render(Object.assign({ phase: "done" }, data), req);
+      this.log(data);
+    }
+    this.pump();
+  },
+
+  terminate() {
+    clearTimeout(this.runTimer);
+    clearTimeout(this.statusTimer);
+    if (this.worker) this.worker.terminate();
+    if (this.workerUrl) URL.revokeObjectURL(this.workerUrl);
+    this.worker = null;
+    this.workerUrl = null;
+    this.current = null;
+  },
+
+  timeout(req) {
+    this.terminate();
+    this.render({ phase: "timeout" }, req);
+    logToConsole(`[SQL] Sorgu ${SQL_RUN_TIMEOUT_MS / 1000} sn içinde bitmedi ve durduruldu.`, "result-error");
+    this.pump();
+  },
+
+  fail(message) {
+    const req = this.current || this.pending;
+    this.terminate();
+    this.pending = null;
+    if (req) this.render({ phase: "error", message }, req);
+    logToConsole("[SQL] " + message, "result-error");
+  },
+
+  render(state, req) {
+    if (document.getElementById("mode-select").value !== "sql") return; // kullanıcı başka dile geçtiyse önizlemeyi ezme
+    const iframe = document.getElementById("preview-iframe");
+    if (iframe) iframe.srcdoc = buildSqlResultDocument(state, req);
+  },
+
+  log(data) {
+    if (data.error) {
+      logToConsole(`[SQL] #${data.error.index}. ifadede hata: ${data.error.message}`, "result-error");
+    } else {
+      const rowsReturned = data.results.filter(r => r.columns.length).reduce((sum, r) => sum + r.total, 0);
+      logToConsole(`[SQL] ${data.results.length} ifade çalıştı, ${rowsReturned} satır döndü (${formatPreviewDuration(data.ms)}).`, "result-success");
+    }
+  }
+};
+
 // ----------------------------------------------------
 // Kodu Derleme & Önizlemede Çalıştırma
 // ----------------------------------------------------
@@ -1689,6 +3195,7 @@ function runLiveCode() {
   const mode = document.getElementById("mode-select").value;
   const code = editor.getValue();
   const iframe = document.getElementById("preview-iframe");
+  if (!mode) return; // Hoş geldiniz / yeni sekme ekranında çalıştırılacak dosya yok
 
   logToConsole("Kod derleme işlemi tetiklendi...", "system-msg");
 
@@ -1728,80 +3235,53 @@ function runLiveCode() {
     `;
   }
 
-  if (mode === "html") {
-    // HTML doğrudan iframe'e aktarılır, console.log'ları yakalayacak betik eklenir
-    const customConsoleScript = `
-      <script>
-        const _log = console.log;
-        console.log = function(...args) {
-          _log(...args);
-          window.parent.postMessage({ type: 'IFRAME_LOG', message: args.join(' ') }, '*');
-        };
-      </script>
-    `;
-    let finalHTML = code;
-    if (code.includes("<head>")) {
-      finalHTML = code.replace("<head>", `<head>${customConsoleScript}`);
-    } else {
-      finalHTML = customConsoleScript + code;
-    }
+  const activeLabel = getActivePreviewLabel("");
 
-    iframe.srcdoc = finalHTML;
-    logToConsole("HTML Canlı Önizleme yüklendi.", "result-success");
+  if (mode === "html") {
+    // HTML sayfası: konsol köprüsü eklenir, <link>/<script> ile bağlanan CSS/JS sekmeleri satır içine alınır
+    const result = buildHtmlPreviewDocument(code, activeLabel || "index.html");
+    iframe.srcdoc = result.doc;
+    logPreviewAssets(result);
+    logToConsole("HTML canlı önizleme yüklendi.", "result-success");
   }
   else if (mode === "css") {
-    // CSS stilleri boş bir HTML sayfasına enjekte edilir
-    const finalHTML = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <style>${code}</style>
-      </head>
-      <body>
-        <div class="box"></div>
-        <h2>CSS Önizleme Modu</h2>
-        <p>Editördeki CSS sınıfları bu kutuya uygulanmıştır.</p>
-      </body>
-      </html>
-    `;
-    iframe.srcdoc = finalHTML;
-    logToConsole("CSS Tasarımı Önizleme alanına uygulandı.", "result-success");
+    // CSS: açık bir HTML sekmesi varsa o sayfaya, yoksa örnek bileşen sayfasına uygulanır
+    const cssLabel = activeLabel || "style.css";
+    const htmlTab = findHtmlTabFor(cssLabel, "css");
+    if (htmlTab) {
+      const result = buildHtmlPreviewDocument(filesState[htmlTab.id] || "", htmlTab.label, { extraCss: { label: cssLabel, code } });
+      iframe.srcdoc = result.doc;
+      logPreviewAssets(result);
+      logToConsole(`CSS, ${htmlTab.label} sayfasına uygulandı.`, "result-success");
+    } else {
+      iframe.srcdoc = buildCssSampleDocument(code, cssLabel);
+      logToConsole("CSS örnek bileşen sayfasına uygulandı (bir HTML sekmesi açarsanız o sayfa kullanılır).", "result-success");
+    }
   }
   else if (mode === "javascript") {
-    // JS kodu iframe içinde izole edilerek çalıştırılır
-    const finalHTML = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <script>
-          const _log = console.log;
-          console.log = function(...args) {
-            _log(...args);
-            window.parent.postMessage({ type: 'IFRAME_LOG', message: args.join(' ') }, '*');
-          };
-          window.addEventListener('error', function(e) {
-            window.parent.postMessage({ type: 'IFRAME_ERROR', message: e.message }, '*');
-          });
-        </script>
-      </head>
-      <body>
-        <h3>JavaScript Canlı Çalıştırma Demosu</h3>
-        <p>Kod çıktısı alt paneldeki konsolda görünecektir.</p>
-        <script>
-          try {
-            ${code}
-          } catch(err) {
-            console.error(err);
-          }
-        </script>
-      </body>
-      </html>
-    `;
-    iframe.srcdoc = finalHTML;
-    logToConsole("JavaScript kodu sandbox içinde çalıştırıldı.", "result-success");
+    // JS: bu dosyayı <script src> ile bağlayan bir HTML sekmesi varsa o sayfada, yoksa konsollu izole sayfada çalışır
+    const jsLabel = activeLabel || "script.js";
+    const htmlTab = findHtmlTabFor(jsLabel, "javascript");
+    if (htmlTab) {
+      const result = buildHtmlPreviewDocument(filesState[htmlTab.id] || "", htmlTab.label);
+      iframe.srcdoc = result.doc;
+      logPreviewAssets(result);
+      logToConsole(`${jsLabel}, bağlı olduğu ${htmlTab.label} sayfasında çalıştırıldı.`, "result-success");
+    } else {
+      iframe.srcdoc = buildJavaScriptPreviewDocument(code, jsLabel, themeStyles);
+      logToConsole("JavaScript kodu izole önizlemede çalıştırıldı (çıktılar önizlemedeki konsolda).", "result-success");
+    }
+  }
+  else if (mode === "python") {
+    // Gerçek Python (Pyodide): sonuç asenkron gelir ve önizlemeye kendisi çizilir
+    pythonPreview.run(code, activeLabel || "main.py", themeStyles);
+  }
+  else if (mode === "sql") {
+    // Gerçek SQLite (sql.js): her çalıştırmada örnek veritabanı sıfırdan kurulur
+    sqlPreview.run(code, activeLabel || "queries.sql", themeStyles);
   }
   else {
-    // Python, SQL, JSON veya Clomosy TRObject için canlı grafik önizleme derlemesi yapıp iframe'e enjekte ederiz
+    // JSON veya Clomosy TRObject için canlı grafik önizleme derlemesi yapıp iframe'e enjekte ederiz
     logToConsole(`[Derleyici] "${mode.toUpperCase()}" için canlı grafik önizleme derlemesi başlatılıyor...`, "api-call");
 
     let compiledHTML = "";
@@ -2870,725 +4350,6 @@ function runLiveCode() {
       `;
       logToConsole("[TRObject] Kod derlemesi ve arayüz çözümlemesi tamamlandı. Canlı çalışma ortamı aktif.", "system-msg");
     }
-    else if (mode === "python") { // Python Terminal
-      let outputLines = [];
-      let variables = {};
-      let hasError = false;
-      let errorMsg = "";
-
-      // unittest kodları yazıldıysa, dinamik unittest çıktısı üretelim
-      const isUnittest = code.includes("import unittest") && code.includes("unittest.main");
-
-      if (isUnittest) {
-        // test metotlarını bulalım
-        const testMethods = [];
-        const testRegex = /def\s+(test_[a-zA-Z0-9_]+)/g;
-        let tMatch;
-        while ((tMatch = testRegex.exec(code)) !== null) {
-          testMethods.push(tMatch[1]);
-        }
-
-        if (testMethods.length > 0) {
-          testMethods.forEach(method => {
-            outputLines.push(`${method} (__main__.TestToplamaFonksiyonu) ... ok`);
-          });
-        } else {
-          outputLines.push("test_negatif_sayilar (__main__.TestToplamaFonksiyonu) ... ok");
-          outputLines.push("test_pozitif_sayilar (__main__.TestToplamaFonksiyonu) ... ok");
-        }
-        outputLines.push("");
-        outputLines.push("----------------------------------------------------------------------");
-        outputLines.push(`Ran ${testMethods.length || 2} tests in 0.002s`);
-        outputLines.push("");
-        outputLines.push("<span style='color: #3fb950; font-weight: bold;'>OK</span>");
-      } else {
-        const lines = code.split("\n");
-        for (let i = 0; i < lines.length; i++) {
-          let line = lines[i].trim();
-          if (!line || line.startsWith("#")) continue;
-
-          // Değişken tanımlama kontrolü (Örn: x = 5 veya x = "test"). Karşılaştırma operasyonlarını (==, !=, vb) içermemeli.
-          const assignMatch = line.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([^=].*)$/);
-
-          // print(...) kontrolü
-          if (line.startsWith("print(") && line.endsWith(")")) {
-            let inner = line.substring(6, line.length - 1).trim();
-
-            let evalExpr = inner;
-            for (let v in variables) {
-              let val = variables[v];
-              if (typeof val === "string") {
-                val = `"${val}"`;
-              }
-              evalExpr = evalExpr.replace(new RegExp('\\b' + v + '\\b', 'g'), val);
-            }
-
-            try {
-              let result = Function('"use strict"; return (' + evalExpr + ')')();
-              outputLines.push(String(result));
-            } catch (e) {
-              // Tırnaksız düz string ise temizleyip doğrudan yazdır
-              let fallbackVal = inner.replace(/['"]/g, '');
-              outputLines.push(fallbackVal);
-            }
-          }
-          // Değişken tanımlama
-          else if (assignMatch) {
-            let varName = assignMatch[1];
-            let varVal = assignMatch[2];
-
-            let evalExpr = varVal;
-            for (let v in variables) {
-              let val = variables[v];
-              if (typeof val === "string") {
-                val = `"${val}"`;
-              }
-              evalExpr = evalExpr.replace(new RegExp('\\b' + v + '\\b', 'g'), val);
-            }
-
-            try {
-              variables[varName] = Function('"use strict"; return (' + evalExpr + ')')();
-            } catch (e) {
-              variables[varName] = varVal.replace(/['"]/g, '');
-            }
-          }
-          // Python kontrol blokları, fonksiyon ve sınıf tanımları (Bunları simülatörde hata vermeden geçebiliriz)
-          else if (
-            line.startsWith("if ") ||
-            line.startsWith("def ") ||
-            line.startsWith("class ") ||
-            line.startsWith("import ") ||
-            line.startsWith("from ") ||
-            line.startsWith("else:") ||
-            line.startsWith("elif ") ||
-            line.startsWith("return ") ||
-            line.startsWith("self.") ||
-            line.startsWith("pass") ||
-            line.startsWith("unittest.") ||
-            line.startsWith("print")
-          ) {
-            continue; // Kontrol ve yapı satırlarını güvenle geç
-          }
-          else {
-            hasError = true;
-            errorMsg = `invalid syntax on line ${i + 1}: ${line}`;
-            break;
-          }
-        }
-      }
-
-      let finalOutputHTML = "";
-      let exitCodeText = "exit code 0";
-      let exitColor = "#3fb950";
-
-      if (hasError) {
-        finalOutputHTML = `<span style="color: #ff6b6b; font-family: monospace;">Traceback (most recent call last):<br>&nbsp;&nbsp;File "main.py", line ${errorMsg}</span>`;
-        exitCodeText = "exit code 1";
-        exitColor = "#ff6b6b";
-      } else {
-        if (outputLines.length === 0) {
-          outputLines.push("<span style='color: #8b949e;'>[Program çıktı üretmedi]</span>");
-        }
-        finalOutputHTML = outputLines.join("<br>");
-      }
-
-      compiledHTML = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <style>
-            ${themeStyles}
-            body {
-              background: var(--iframe-bg);
-              color: var(--iframe-color);
-              font-family: 'JetBrains Mono', monospace;
-              padding: 20px;
-              margin: 0;
-              font-size: 13px;
-              line-height: 1.6;
-            }
-            .terminal-header {
-              color: var(--iframe-muted);
-              border-bottom: 1px solid var(--iframe-border);
-              padding-bottom: 8px;
-              margin-bottom: 15px;
-              font-size: 11px;
-              display: flex;
-              justify-content: space-between;
-            }
-            .prompt {
-              color: #58a6ff;
-            }
-            .output {
-              color: var(--iframe-color);
-              background: var(--iframe-panel-bg);
-              padding: 12px;
-              border-radius: 8px;
-              border: 1px solid var(--iframe-border);
-              min-height: 80px;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="terminal-header">
-            <span>Terminal - Python 3.10 Simulator</span>
-            <span style="color: #8b949e;">[Çalıştı]</span>
-          </div>
-          <div style="margin-bottom: 10px;"><span class="prompt">$ python main.py</span></div>
-          <div class="output">
-            ${finalOutputHTML}
-          </div>
-          <div style="margin-top: 15px; font-size: 12px; color: ${exitColor};">
-            Process finished with ${exitCodeText}
-          </div>
-        </body>
-        </html>
-      `;
-      logToConsole("[Python] Betik kodu yürütüldü.", "system-msg");
-      if (hasError) {
-        logToConsole(`[Hata] ${errorMsg}`, "system-msg");
-      } else {
-        logToConsole(`[Python] Kod başarıyla çalıştırıldı (Çıktı satır sayısı: ${outputLines.length}).`, "result-success");
-      }
-    }
-    else if (mode === "sql") { // SQL Client Grid
-      // SQL Yorumlayıcı Simülatörü
-      const statements = code.split(";").map(s => {
-        return s.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').trim();
-      }).filter(s => s.length > 0);
-
-      let isQueryValid = true;
-      let errorMsg = "";
-      let columns = [];
-      let dataRows = [];
-      let tableName = "projects";
-      let isCommand = false;
-      let commandMessage = "";
-
-      // Her çalıştırmada veri tabanını varsayılan durumuna sıfırla (SQL Fiddle gibi temiz bir sandbox sunmak için!)
-      window.sqlDatabaseState = {
-        users: [
-          { ID: 1, Isim: "Arda Çekiç", Rol: "Yönetici", Aktif: "Evet" },
-          { ID: 2, Isim: "Ahmet Yılmaz", Rol: "Geliştirici", Aktif: "Evet" },
-          { ID: 3, Isim: "Ayşe Kaya", Rol: "Tasarımcı", Aktif: "Hayır" },
-          { ID: 4, Isim: "Mehmet Demir", Rol: "Stajyer", Aktif: "Evet" }
-        ],
-        projects: [
-          { ProjeAdi: "clomosy_ai", ToplamTroDosyasi: 12, ToplamKodSatiri: 1250 },
-          { ProjeAdi: "game_project", ToplamTroDosyasi: 5, ToplamKodSatiri: 480 },
-          { ProjeAdi: "category_helper", ToplamTroDosyasi: 3, ToplamKodSatiri: 240 }
-        ]
-      };
-
-      if (statements.length === 0) {
-        isQueryValid = false;
-        errorMsg = "Sorgu boş. Lütfen geçerli bir SQL sorgusu yazın.";
-      } else {
-        // Her bir SQL satırını sırayla çalıştır
-        for (let sIdx = 0; sIdx < statements.length; sIdx++) {
-          const statement = statements[sIdx];
-          const oneLineQuery = statement.replace(/\s+/g, ' ');
-          const lowerQuery = oneLineQuery.toLowerCase();
-
-          // Regex eşleşmeleri
-          const createMatch = oneLineQuery.match(/create\s+table\s+(?:if\s+not\s+exists\s+)?(\w+)\s*\((.+)\)/i);
-          const insertMatch = oneLineQuery.match(/insert\s+into\s+(\w+)\s*\((.+?)\)\s*values\s*\((.+?)\)/i);
-          const deleteMatch = oneLineQuery.match(/delete\s+from\s+(\w+)(?:\s+where\s+(.+))?/i);
-          const updateMatch = oneLineQuery.match(/update\s+(\w+)\s+set\s+(.+?)(?:\s+where\s+(.+))?$/i);
-          const dropMatch = oneLineQuery.match(/drop\s+table\s+(?:if\s+exists\s+)?(\w+)/i);
-          const isShowTables = lowerQuery === "show tables" || lowerQuery === "show tables;" || lowerQuery.includes("sqlite_master") || lowerQuery.includes("sqlite_schema");
-
-          if (createMatch) {
-            isCommand = true;
-            const targetTable = createMatch[1].trim().toLowerCase();
-            const isIfNotExists = lowerQuery.includes("if not exists");
-
-            if (window.sqlDatabaseState[targetTable]) {
-              if (!isIfNotExists) {
-                isQueryValid = false;
-                errorMsg = `Hata: '${targetTable}' adında bir tablo zaten mevcut.`;
-                break;
-              }
-            } else {
-              window.sqlDatabaseState[targetTable] = [];
-            }
-            commandMessage = `Tablo '${targetTable}' başarıyla oluşturuldu.`;
-          }
-          else if (insertMatch) {
-            isCommand = true;
-            const targetTable = insertMatch[1].trim().toLowerCase();
-            const colsPart = insertMatch[2].trim();
-
-            // VALUES kelimesinden sonrasını tamamen al
-            const valuesKeywordIndex = oneLineQuery.toLowerCase().indexOf("values");
-            const valuesBlock = oneLineQuery.substring(valuesKeywordIndex + 6).trim();
-
-            if (!window.sqlDatabaseState[targetTable]) {
-              isQueryValid = false;
-              errorMsg = `Hata: '${targetTable}' tablosu bulunamadı.`;
-              break;
-            } else {
-              const columnsList = colsPart.split(",").map(c => c.trim());
-
-              // Parantezli değer kümelerini ayıkla e.g. (1, 'Ahmet', 28, 'İstanbul')
-              const valSets = [];
-              let braceCount = 0;
-              let currentSet = "";
-              for (let charIdx = 0; charIdx < valuesBlock.length; charIdx++) {
-                const char = valuesBlock[charIdx];
-                if (char === '(') {
-                  braceCount++;
-                  if (braceCount === 1) {
-                    currentSet = "";
-                    continue;
-                  }
-                }
-                if (char === ')') {
-                  braceCount--;
-                  if (braceCount === 0) {
-                    valSets.push(currentSet.trim());
-                    continue;
-                  }
-                }
-                if (braceCount > 0) {
-                  currentSet += char;
-                }
-              }
-
-              if (valSets.length === 0) {
-                isQueryValid = false;
-                errorMsg = "Hata: INSERT INTO değer kümesi bulunamadı.";
-                break;
-              }
-
-              // Her satırı sırayla işle
-              let insertedCount = 0;
-              let innerError = false;
-              for (let vsIdx = 0; vsIdx < valSets.length; vsIdx++) {
-                const vSet = valSets[vsIdx];
-
-                // Tırnak işaretlerine duyarlı olarak virgüllerden böl
-                const valuesList = [];
-                let inQuote = false;
-                let quoteChar = "";
-                let currentVal = "";
-                for (let cIdx = 0; cIdx < vSet.length; cIdx++) {
-                  const valChar = vSet[cIdx];
-                  if ((valChar === "'" || valChar === '"') && (cIdx === 0 || vSet[cIdx - 1] !== '\\')) {
-                    if (!inQuote) {
-                      inQuote = true;
-                      quoteChar = valChar;
-                    } else if (valChar === quoteChar) {
-                      inQuote = false;
-                    } else {
-                      currentVal += valChar;
-                    }
-                  } else if (valChar === ',' && !inQuote) {
-                    valuesList.push(currentVal.trim());
-                    currentVal = "";
-                  } else {
-                    currentVal += valChar;
-                  }
-                }
-                valuesList.push(currentVal.trim());
-
-                // Değerleri biçimlendir (tırnakları kaldır, sayıları dönüştür)
-                const formattedValues = valuesList.map(v => {
-                  let trimmed = v.trim();
-                  if ((trimmed.startsWith("'") && trimmed.endsWith("'")) || (trimmed.startsWith('"') && trimmed.endsWith('"'))) {
-                    return trimmed.substring(1, trimmed.length - 1);
-                  }
-                  return isNaN(trimmed) ? trimmed : Number(trimmed);
-                });
-
-                if (columnsList.length !== formattedValues.length) {
-                  isQueryValid = false;
-                  errorMsg = `Hata: INSERT INTO ${vsIdx + 1}. satırdaki sütun sayısı ile değer sayısı eşleşmiyor.`;
-                  innerError = true;
-                  break;
-                } else {
-                  let newRow = {};
-                  columnsList.forEach((col, idx) => {
-                    let colName = col;
-                    if (window.sqlDatabaseState[targetTable].length > 0) {
-                      const keys = Object.keys(window.sqlDatabaseState[targetTable][0]);
-                      const found = keys.find(k => k.toLowerCase() === col.toLowerCase());
-                      if (found) colName = found;
-                    }
-                    newRow[colName] = formattedValues[idx];
-                  });
-                  window.sqlDatabaseState[targetTable].push(newRow);
-                  insertedCount++;
-                }
-              }
-
-              if (innerError) {
-                break;
-              }
-              commandMessage = `${insertedCount} satır '${targetTable}' tablosuna başarıyla eklendi.`;
-            }
-          }
-          else if (deleteMatch) {
-            isCommand = true;
-            const targetTable = deleteMatch[1].trim().toLowerCase();
-            const whereExpr = deleteMatch[2] ? deleteMatch[2].trim() : null;
-
-            if (!window.sqlDatabaseState[targetTable]) {
-              isQueryValid = false;
-              errorMsg = `Hata: '${targetTable}' tablosu bulunamadı.`;
-              break;
-            } else {
-              let originalLen = window.sqlDatabaseState[targetTable].length;
-              if (!whereExpr) {
-                window.sqlDatabaseState[targetTable] = [];
-              } else {
-                window.sqlDatabaseState[targetTable] = window.sqlDatabaseState[targetTable].filter(row => {
-                  let evalExpr = whereExpr;
-                  for (let col in row) {
-                    let val = row[col];
-                    if (typeof val === "string") val = `'${val}'`;
-                    evalExpr = evalExpr.replace(new RegExp('\\b' + col + '\\b', 'gi'), val);
-                  }
-                  evalExpr = evalExpr.replace(/=/g, "==").replace(/and/gi, "&&").replace(/or/gi, "||");
-                  try {
-                    return !Function('"use strict"; return (' + evalExpr + ')')();
-                  } catch (e) {
-                    return true;
-                  }
-                });
-              }
-              let deletedCount = originalLen - window.sqlDatabaseState[targetTable].length;
-              commandMessage = `${deletedCount} satır başarıyla silindi.`;
-            }
-          }
-          else if (updateMatch) {
-            isCommand = true;
-            const targetTable = updateMatch[1].trim().toLowerCase();
-            const setExpr = updateMatch[2].trim();
-            const whereExpr = updateMatch[3] ? updateMatch[3].trim() : null;
-
-            if (!window.sqlDatabaseState[targetTable]) {
-              isQueryValid = false;
-              errorMsg = `Hata: '${targetTable}' tablosu bulunamadı.`;
-              break;
-            } else {
-              const assignments = setExpr.split(",").map(a => {
-                const parts = a.split("=");
-                return { col: parts[0].trim(), valExpr: parts[1].trim() };
-              });
-
-              let updatedCount = 0;
-              window.sqlDatabaseState[targetTable] = window.sqlDatabaseState[targetTable].map(row => {
-                let matches = true;
-                if (whereExpr) {
-                  let evalExpr = whereExpr;
-                  for (let col in row) {
-                    let val = row[col];
-                    if (typeof val === "string") val = `'${val}'`;
-                    evalExpr = evalExpr.replace(new RegExp('\\b' + col + '\\b', 'gi'), val);
-                  }
-                  evalExpr = evalExpr.replace(/=/g, "==").replace(/and/gi, "&&").replace(/or/gi, "||");
-                  try {
-                    matches = Function('"use strict"; return (' + evalExpr + ')')();
-                  } catch (e) {
-                    matches = false;
-                  }
-                }
-
-                if (matches) {
-                  updatedCount++;
-                  let newRow = { ...row };
-                  assignments.forEach(assign => {
-                    let val = assign.valExpr;
-                    if ((val.startsWith("'") && val.endsWith("'")) || (val.startsWith('"') && val.endsWith('"'))) {
-                      val = val.substring(1, val.length - 1);
-                    } else if (!isNaN(val)) {
-                      val = Number(val);
-                    }
-
-                    let matchedK = Object.keys(row).find(k => k.toLowerCase() === assign.col.toLowerCase());
-                    if (matchedK) {
-                      newRow[matchedK] = val;
-                    } else {
-                      newRow[assign.col] = val;
-                    }
-                  });
-                  return newRow;
-                }
-                return row;
-              });
-              commandMessage = `${updatedCount} satır başarıyla güncellendi.`;
-            }
-          }
-          else if (dropMatch) {
-            isCommand = true;
-            const targetTable = dropMatch[1].trim().toLowerCase();
-            const isIfExists = lowerQuery.includes("if exists");
-
-            if (!window.sqlDatabaseState[targetTable]) {
-              if (!isIfExists) {
-                isQueryValid = false;
-                errorMsg = `Hata: '${targetTable}' tablosu bulunamadı.`;
-                break;
-              }
-            } else {
-              delete window.sqlDatabaseState[targetTable];
-            }
-            commandMessage = `Tablo '${targetTable}' başarıyla kaldırıldı (Drop).`;
-          }
-          else if (isShowTables) {
-            isCommand = false;
-            tableName = "system_tables";
-            columns = ["Table_Name", "Row_Count"];
-            dataRows = Object.keys(window.sqlDatabaseState).map(tName => {
-              return {
-                "Table_Name": tName,
-                "Row_Count": window.sqlDatabaseState[tName].length
-              };
-            });
-          }
-          else if (lowerQuery.startsWith("select")) {
-            isCommand = false;
-            const selectRegex = /select\s+(.+?)\s+from\s+(\w+)(?:\s+where\s+(.+?))?(?:\s+order\s+by\s+(.+?))?$/i;
-            const match = oneLineQuery.match(selectRegex);
-
-            if (!match) {
-              if (oneLineQuery.toLowerCase().includes("from users")) {
-                tableName = "users";
-              } else {
-                tableName = "projects";
-              }
-              if (!window.sqlDatabaseState[tableName]) {
-                isQueryValid = false;
-                errorMsg = `Hata: '${tableName}' tablosu bulunamadı.`;
-                break;
-              } else {
-                dataRows = JSON.parse(JSON.stringify(window.sqlDatabaseState[tableName]));
-                columns = dataRows.length > 0 ? Object.keys(dataRows[0]) : [];
-              }
-            } else {
-              const columnsExpr = match[1].trim();
-              tableName = match[2].trim().toLowerCase();
-              const whereExpr = match[3] ? match[3].trim() : null;
-              const orderExpr = match[4] ? match[4].trim() : null;
-
-              if (tableName === "clomosy_projects") tableName = "projects";
-
-              if (window.sqlDatabaseState[tableName] === undefined) {
-                isQueryValid = false;
-                errorMsg = `Hata (SQL Engine): '${tableName}' adında bir tablo bulunamadı. (Mevcut tablolar: users, projects)`;
-                break;
-              } else {
-                let sourceRows = window.sqlDatabaseState[tableName];
-                let filteredRows = [...sourceRows];
-
-                if (whereExpr) {
-                  filteredRows = filteredRows.filter(row => {
-                    let evalExpr = whereExpr;
-                    for (let col in row) {
-                      let val = row[col];
-                      if (typeof val === "string") {
-                        val = `'${val}'`;
-                      }
-                      evalExpr = evalExpr.replace(new RegExp('\\b' + col + '\\b', 'gi'), val);
-                    }
-
-                    evalExpr = evalExpr.replace(/=/g, "==")
-                      .replace(/!==/g, "!=")
-                      .replace(/and/gi, "&&")
-                      .replace(/or/gi, "||");
-
-                    try {
-                      return Function('"use strict"; return (' + evalExpr + ')')();
-                    } catch (e) {
-                      return true;
-                    }
-                  });
-                }
-
-                if (orderExpr) {
-                  const parts = orderExpr.split(/\s+/);
-                  const sortCol = parts[0];
-                  const isDesc = parts[1] && parts[1].toLowerCase() === "desc";
-
-                  const actualColName = sourceRows.length > 0 ? Object.keys(sourceRows[0]).find(k => k.toLowerCase() === sortCol.toLowerCase()) : null;
-
-                  if (actualColName) {
-                    filteredRows.sort((a, b) => {
-                      let valA = a[actualColName];
-                      let valB = b[actualColName];
-                      if (typeof valA === "string") {
-                        return isDesc ? valB.localeCompare(valA) : valA.localeCompare(valB);
-                      } else {
-                        return isDesc ? valB - valA : valA - valB;
-                      }
-                    });
-                  }
-                }
-
-                if (columnsExpr === "*") {
-                  columns = sourceRows.length > 0 ? Object.keys(sourceRows[0]) : [];
-                  dataRows = filteredRows;
-                } else {
-                  const colTokens = columnsExpr.split(",").map(c => c.trim());
-                  columns = colTokens.map((token) => {
-                    const aliasMatch = token.match(/as\s+(\w+)/i);
-                    if (aliasMatch) return aliasMatch[1].trim();
-                    const dotParts = token.split(".");
-                    return dotParts[dotParts.length - 1].trim();
-                  });
-
-                  dataRows = filteredRows.map(row => {
-                    let projectedRow = {};
-                    colTokens.forEach((token, index) => {
-                      let sourceColName = token;
-                      const aliasMatch = token.match(/(.+?)\s+as\s+(\w+)/i);
-                      let finalColName = columns[index];
-
-                      if (aliasMatch) {
-                        sourceColName = aliasMatch[1].trim();
-                      }
-
-                      const dotParts = sourceColName.split(".");
-                      let rawColName = dotParts[dotParts.length - 1].trim();
-
-                      let matchedKey = Object.keys(row).find(key => key.toLowerCase() === rawColName.toLowerCase());
-
-                      if (matchedKey) {
-                        projectedRow[finalColName] = row[matchedKey];
-                      } else {
-                        if (rawColName.toLowerCase().startsWith("count(") || rawColName.toLowerCase().startsWith("sum(")) {
-                          projectedRow[finalColName] = rawColName.toLowerCase().startsWith("count(") ? filteredRows.length : 1250;
-                        } else {
-                          projectedRow[finalColName] = "NULL";
-                        }
-                      }
-                    });
-                    return projectedRow;
-                  });
-                }
-              }
-            }
-          }
-          else {
-            isQueryValid = false;
-            errorMsg = `Bilinmeyen SQL komutu: "${statement}"`;
-            break;
-          }
-        }
-      }
-
-      let gridContentHTML = "";
-      if (!isQueryValid) {
-        gridContentHTML = `
-          <div style="color: #ff6b6b; font-family: monospace; font-size: 13px; background: rgba(239, 68, 68, 0.1); padding: 14px; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px;">
-            ${errorMsg}
-          </div>
-        `;
-      } else if (isCommand) {
-        gridContentHTML = `
-          <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 12px; border-radius: 8px; color: #3fb950; font-weight: 600; font-size: 13px; margin-bottom: 15px;">
-            ✓ Komut Başarıyla Yürütüldü
-          </div>
-          <div style="color: #cbd5e1; font-family: monospace; font-size: 13px; padding: 14px; background: #161b22; border-radius: 8px; border: 1px solid #30363d;">
-            ${commandMessage}
-          </div>
-        `;
-      } else {
-        let headersHTML = columns.map(col => `<th>${col}</th>`).join("");
-        let rowsHTML = dataRows.map(row => {
-          let colsHTML = columns.map(col => `<td>${row[col] !== undefined ? row[col] : "NULL"}</td>`).join("");
-          return `<tr>${colsHTML}</tr>`;
-        }).join("");
-
-        gridContentHTML = `
-          <table>
-            <thead>
-              <tr>${headersHTML}</tr>
-            </thead>
-            <tbody>
-              ${rowsHTML ? rowsHTML : `<tr><td colspan="${columns.length || 1}" style="text-align: center; color: #8b949e;">Sorgudan dönen veri bulunamadı.</td></tr>`}
-            </tbody>
-          </table>
-          <div class="status">Sorgu başarıyla sonuçlandı. ${dataRows.length} satır döndürüldü. (Süre: 0.01 sn)</div>
-        `;
-      }
-
-      compiledHTML = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <style>
-            ${themeStyles}
-            body {
-              background: var(--iframe-bg);
-              color: var(--iframe-color);
-              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-              padding: 20px;
-              margin: 0;
-            }
-            .grid-header {
-              font-size: 12px;
-              color: var(--iframe-muted);
-              margin-bottom: 12px;
-              text-transform: uppercase;
-              letter-spacing: 0.5px;
-              display: flex;
-              justify-content: space-between;
-            }
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              background: var(--iframe-panel-bg);
-              border-radius: 8px;
-              overflow: hidden;
-              border: 1px solid var(--iframe-border);
-            }
-            th {
-              background: #21262d;
-              color: #fff;
-              text-align: left;
-              padding: 12px 14px;
-              font-size: 12px;
-              font-weight: 600;
-              border-bottom: 1px solid #30363d;
-            }
-            td {
-              padding: 10px 14px;
-              border-bottom: 1px solid #21262d;
-              font-size: 12px;
-              color: #c9d1d9;
-              font-family: monospace;
-            }
-            tr:last-child td {
-              border-bottom: none;
-            }
-            tr:hover td {
-              background: rgba(99, 102, 241, 0.05);
-            }
-            .status {
-              font-size: 11px;
-              color: #14b8a6;
-              margin-top: 12px;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="grid-header">
-            <span>Sorgu Sonuç Izgarası (Grid)</span>
-            <span style="color: #58a6ff;">SQL Sorgu Çıktısı</span>
-          </div>
-          ${gridContentHTML}
-        </body>
-        </html>
-      `;
-      logToConsole("[SQL Engine] Sorgu derlendi.", "system-msg");
-      if (isQueryValid) {
-        logToConsole(`[SQL Engine] Sorgu başarılı. ${isCommand ? 'Komut yürütüldü.' : `'${tableName.toUpperCase()}' tablosu üzerinden veri çekildi.`}`, "result-success");
-      } else {
-        logToConsole(`[SQL Engine Hata] ${errorMsg}`, "system-msg");
-      }
-    }
     else if (mode === "json") { // JSON Schema Viewer
       let isJSONValid = true;
       let jsonErrorMsg = "";
@@ -3720,7 +4481,8 @@ document.getElementById("btn-run").addEventListener("click", function () {
 // Iframe içindeki console.log'ları dinleyip konsol penceresine basan mesaj dinleyicisi
 window.addEventListener("message", function (e) {
   if (e.data && e.data.type === 'IFRAME_LOG') {
-    logToConsole(e.data.message, e.data.logType || "result-success");
+    const levelClass = { error: "result-error", warn: "result-warn" }[e.data.level];
+    logToConsole(e.data.message, e.data.logType || levelClass || "result-success");
   }
   if (e.data && e.data.type === 'IFRAME_ERROR') {
     logToConsole(e.data.message, "system-msg");
@@ -7727,4 +8489,166 @@ if (document.readyState === "loading") {
       }
     }
   }, true); // useCapture = true
+
+  // Mobil Hızlı Sembol ve Kodlama Çubuğu Tıklama/Kaydırma Mantığı
+  function executeSymbolAction(symbol) {
+    if (!symbol || !editor) return;
+    editor.focus();
+
+    switch (symbol) {
+      case "{}":
+        editor.insert("{}");
+        editor.navigateLeft(1);
+        break;
+      case "()":
+        editor.insert("()");
+        editor.navigateLeft(1);
+        break;
+      case "[]":
+        editor.insert("[]");
+        editor.navigateLeft(1);
+        break;
+      case '""':
+        editor.insert('""');
+        editor.navigateLeft(1);
+        break;
+      case "''":
+        editor.insert("''");
+        editor.navigateLeft(1);
+        break;
+      case "tab":
+        editor.indent();
+        break;
+      case "left":
+        editor.navigateLeft(1);
+        break;
+      case "right":
+        editor.navigateRight(1);
+        break;
+      case "undo":
+        editor.undo();
+        break;
+      case "redo":
+        editor.redo();
+        break;
+      default:
+        editor.insert(symbol);
+        break;
+    }
+  }
+
+  document.querySelectorAll(".quick-symbol-btn").forEach(btn => {
+    let startX = 0;
+    let startY = 0;
+    let isTouchMove = false;
+
+    btn.addEventListener("touchstart", function (e) {
+      if (e.touches && e.touches.length > 0) {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        isTouchMove = false;
+      }
+    }, { passive: true });
+
+    btn.addEventListener("touchmove", function (e) {
+      if (e.touches && e.touches.length > 0) {
+        const diffX = Math.abs(e.touches[0].clientX - startX);
+        const diffY = Math.abs(e.touches[0].clientY - startY);
+        if (diffX > 5 || diffY > 5) {
+          isTouchMove = true; // Pararak sürüklendiğinde kaydırmaya izin ver
+        }
+      }
+    }, { passive: true });
+
+    btn.addEventListener("touchend", function (e) {
+      if (isTouchMove) return; // Sürükleme yapıldıysa sembol ekleme
+      e.preventDefault();
+      const symbol = btn.getAttribute("data-symbol");
+      executeSymbolAction(symbol);
+    });
+
+    btn.addEventListener("click", function (e) {
+      if ('ontouchstart' in window) return; // Dokunmatik ekranlarda çift tetiklenmeyi önle
+      const symbol = btn.getAttribute("data-symbol");
+      executeSymbolAction(symbol);
+    });
+  });
+
+  // Tema Değişim Etkinliği (Light / Dark Mode Ace Tema Senkronizasyonu)
+  const themeToggle = document.getElementById("toggle-interface-theme");
+  if (themeToggle) {
+    themeToggle.addEventListener("change", function () {
+      if (this.checked) {
+        document.body.setAttribute("data-theme", "light");
+        if (editor) editor.setTheme("ace/theme/chrome");
+      } else {
+        document.body.removeAttribute("data-theme");
+        if (editor) editor.setTheme("ace/theme/dracula");
+      }
+      saveEditorSessionState();
+    });
+  }
+
+  // Kodu Bağlantı (URL) İle Paylaşım Olayı
+  const btnShareCode = document.getElementById("btn-share-code");
+  if (btnShareCode) {
+    btnShareCode.addEventListener("click", function () {
+      if (!editor) return;
+      const code = editor.getValue();
+      if (!code) {
+        alert("Paylaşılacak kod bulunamadı.");
+        return;
+      }
+      try {
+        const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(code))));
+        const shareUrl = window.location.origin + window.location.pathname + "#code=" + encoded + "&lang=" + encodeURIComponent(currentActiveFile || "javascript");
+        
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(() => {
+            alert("Paylaşım bağlantısı panoya kopyalandı!\n\n" + shareUrl);
+          }).catch(() => {
+            prompt("Paylaşım bağlantınız:", shareUrl);
+          });
+        } else {
+          prompt("Paylaşım bağlantınız:", shareUrl);
+        }
+      } catch (err) {
+        console.error("Kod kodlama hatası:", err);
+      }
+    });
+  }
+
+  // Sayfa yüklendiğinde URL Hash'inde kod varsa otomatik yükle
+  if (window.location.hash && window.location.hash.startsWith("#code=")) {
+    try {
+      // Biçim: #code=<base64>&lang=<dil>  (eski bağlantılarda lang yok → javascript)
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const decoded = decodeURIComponent(escape(atob(hashParams.get("code") || "")));
+      const sharedLang = codeTemplates[hashParams.get("lang")] !== undefined ? hashParams.get("lang") : "javascript";
+      if (decoded && editor) {
+        setTimeout(() => {
+          addNewTab(sharedLang);
+          editor.setValue(decoded, -1);
+          editor.session.getUndoManager().reset();
+          saveEditorSessionState();
+          // Sayfa yenilenince aynı kod tekrar tekrar yeni sekmede açılmasın
+          history.replaceState(null, "", window.location.pathname + window.location.search);
+          logToConsole("Paylaşılan kod yeni bir sekmede açıldı.", "result-success");
+        }, 300);
+      }
+    } catch (e) {
+      console.error("URL kodu çözülemedi:", e);
+    }
+  }
+
+  // iOS Safari ve mobil tarayıcılar için dinamik ekran yüksekliği hesabı (100dvh / safe-area helper)
+  function fixMobileViewportHeight() {
+    if (window.innerWidth <= 768) {
+      const vh = window.innerHeight * 0.01;
+      document.documentElement.style.setProperty('--vh', `${vh}px`);
+    }
+  }
+  window.addEventListener('resize', fixMobileViewportHeight);
+  window.addEventListener('orientationchange', fixMobileViewportHeight);
+  fixMobileViewportHeight();
 })();

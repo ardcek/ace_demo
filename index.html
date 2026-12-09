@@ -4,15 +4,99 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ace Editor Interactive Playground</title>
-  <!-- Google Fontları: Arayüz için Outfit ve Kod için JetBrains Mono -->
+  
+  <!-- GODMODE SEO Başlık ve Meta Etiketleri -->
+  <title>Ace Editor Online IDE - Clomosy AI Code Editor (HTML, CSS, JS, TRObject, Python, SQL)</title>
+  <meta name="description" content="En gelişmiş online Ace Editor ve Clomosy AI Web IDE platformu. HTML, CSS, JavaScript, TRObject (Pascal), Python ve SQL kodlarınızı web üzerinde canlı derleyin, test edin ve anında önizleyin. Ücretsiz online kod editörü ve yapay zeka sihirbazı.">
+  <meta name="keywords" content="ace editor, ace editor online, ace.js, clomosy, clomosy web ide, trobject, online code editor, html editor online, css editor online, javascript playground, python web ide, sql query tester, online ide, arda çekiç, clomosy ai">
+  <meta name="author" content="Arda Çekiç">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <link rel="canonical" href="https://ardcek.com/">
+
+  <!-- Favicon (Sihirbaz Görseli İkonu) -->
+  <link rel="icon" type="image/png" href="sihirbaz.png">
+  <link rel="shortcut icon" href="sihirbaz.png">
+  <link rel="apple-touch-icon" href="sihirbaz.png">
+
+  <!-- Open Graph / Facebook / WhatsApp Sosyal Medya Paylaşım Etiketleri -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ardcek.com/">
+  <meta property="og:title" content="Ace Editor Online IDE & Clomosy AI Code Editor (HTML, CSS, JS, TRObject, Python, SQL)">
+  <meta property="og:description" content="Ace.js tabanlı gelişmiş online kod editörü. HTML, CSS, JavaScript, TRObject, Python ve SQL kodlarınızı canlı olarak yazın, test edin ve emülatörde çalıştırın.">
+  <meta property="og:image" content="https://ardcek.com/sihirbaz.png">
+  <meta property="og:site_name" content="Clomosy Web IDE">
+  <meta property="og:locale" content="tr_TR">
+
+  <!-- Twitter Card Etiketleri -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Ace Editor Online IDE & Clomosy AI Code Editor">
+  <meta name="twitter:description" content="Web üzerinde Ace Editor ve Clomosy AI ile HTML, CSS, JavaScript, TRObject, Python ve SQL kodlama deneyimi.">
+  <meta name="twitter:image" content="https://ardcek.com/sihirbaz.png">
+
+  <!-- Schema.org Zengin Sonuç Yapısal Verisi (WebApplication & FAQPage JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "@id": "https://ardcek.com/#webapp",
+        "name": "Ace Editor Online IDE & Clomosy AI Code Editor",
+        "url": "https://ardcek.com",
+        "description": "Ace.js altyapılı yüksek performanslı online kod editörü ve Clomosy AI geliştirme platformu.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "All",
+        "browserRequirements": "Requires JavaScript. Requires HTML5.",
+        "softwareVersion": "3.0.0",
+        "author": {
+          "@type": "Person",
+          "name": "Arda Çekiç",
+          "url": "https://ardcek.com"
+        },
+        "image": "sihirbaz.png"
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://ardcek.com/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Ace Editor Online nedir ve nasıl kullanılır?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ace Editor (Ace.js), web tarayıcılarında çalışan yüksek performanslı bağımsız kod editörüdür. Clomosy AI Web IDE üzerinden HTML, CSS, JavaScript, TRObject, Python ve SQL kodlarınızı tarayıcıda doğrudan yazabilir, canlı önizleme ve test yapabilirsiniz."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Clomosy TRObject dili nedir?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Clomosy TRObject, mobil ve masaüstü uygulama geliştirmek için kullanılan Object Pascal tabanlı modern bir programlama dilidir. Clomosy Web IDE sayesinde TRObject kodları anında derlenebilir ve simüle edilebilir."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Online HTML, CSS ve JavaScript nasıl derlenir?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Clomosy Web IDE içinde yer alan Canlı Önizleme (Live Preview) sekmesi sayesinde HTML, CSS ve JavaScript kodlarınız anında birleştirilerek emülatörde 60 FPS canlı önizleme sunar."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <!-- Google Fontları: Outfit ve JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap"
     rel="stylesheet">
   <link rel="preload" href="sihirbaz.png" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="stylesheet" href="style.css?v=36">
 </head>
 
 <body>
@@ -618,6 +702,15 @@
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
             </button>
+            <button id="btn-share-code" title="Kodu Bağlantı (URL) İle Paylaş">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="18" cy="5" r="3"/>
+                <circle cx="6" cy="12" r="3"/>
+                <circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+            </button>
             <button id="btn-split" title="Yan Yana (Split) Görünümü Aç/Kapat">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -711,6 +804,26 @@
           <div id="preview-container" class="tab-content">
             <iframe id="preview-iframe" sandbox="allow-scripts allow-modals"></iframe>
           </div>
+        </div>
+
+        <!-- Mobil Hızlı Kodlama ve Sembol Çubuğu -->
+        <div id="mobile-quick-toolbar" class="mobile-quick-toolbar">
+          <button class="quick-symbol-btn" data-symbol="{}">{ }</button>
+          <button class="quick-symbol-btn" data-symbol="()">( )</button>
+          <button class="quick-symbol-btn" data-symbol="[]">[ ]</button>
+          <button class="quick-symbol-btn" data-symbol=";">;</button>
+          <button class="quick-symbol-btn" data-symbol="=">=</button>
+          <button class="quick-symbol-btn" data-symbol=":">:</button>
+          <button class="quick-symbol-btn" data-symbol='""'>" "</button>
+          <button class="quick-symbol-btn" data-symbol="''">' '</button>
+          <button class="quick-symbol-btn" data-symbol="<">&lt;</button>
+          <button class="quick-symbol-btn" data-symbol=">">&gt;</button>
+          <button class="quick-symbol-btn" data-symbol="=>">=&gt;</button>
+          <button class="quick-symbol-btn" data-symbol="tab">Tab</button>
+          <button class="quick-symbol-btn" data-symbol="left">←</button>
+          <button class="quick-symbol-btn" data-symbol="right">→</button>
+          <button class="quick-symbol-btn" data-symbol="undo">↶</button>
+          <button class="quick-symbol-btn" data-symbol="redo">↷</button>
         </div>
 
         <!-- Pencere Durum Çubuğu -->
@@ -904,7 +1017,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/keybinding-emacs.min.js"></script>
   <!-- SQL.js SQLite WebAssembly Library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
-  <script src="script.js?v=35"></script>
+  <script src="script.js?v=36"></script>
 </body>
 
 </html>

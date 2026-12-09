@@ -603,6 +603,16 @@ input[type="range"]::-webkit-slider-thumb:hover {
   border-left-color: #3fb950;
 }
 
+.log-line.result-error {
+  color: #f85149;
+  border-left-color: #f85149;
+}
+
+.log-line.result-warn {
+  color: #d29922;
+  border-left-color: #d29922;
+}
+
 /* IDE Editör Pencere Çerçevesi (Sağ Panel) */
 .ide-window {
   background: #0f111a;
@@ -966,22 +976,21 @@ input[type="range"]::-webkit-slider-thumb:hover {
   align-self: center;
 }
 
-.tab span[class^="tab-icon-"] {
+span[class^="tab-icon-"] {
   font-size: 9px;
   font-weight: 700;
   padding: 1px 4px;
   border-radius: 3px;
-  color: #ffffff;
   user-select: none;
 }
 
-.tab-icon-js { background: #eab308; color: #000000 !important; }
-.tab-icon-html { background: #ea580c; }
-.tab-icon-css { background: #2563eb; }
-.tab-icon-py { background: #0284c7; }
-.tab-icon-json { background: #ca8a04; }
-.tab-icon-sql { background: #0891b2; }
-.tab-icon-tro { background: #dc2626; }
+.tab-icon-js { background: #eab308 !important; color: #000000 !important; }
+.tab-icon-html { background: #ea580c !important; color: #ffffff !important; }
+.tab-icon-css { background: #2563eb !important; color: #ffffff !important; }
+.tab-icon-py { background: #0284c7 !important; color: #ffffff !important; }
+.tab-icon-json { background: #ca8a04 !important; color: #ffffff !important; }
+.tab-icon-sql { background: #0891b2 !important; color: #ffffff !important; }
+.tab-icon-tro { background: #dc2626 !important; color: #ffffff !important; }
 
 /* Kapatma Butonu Stilleri */
 .tab-close-btn {
@@ -2494,6 +2503,11 @@ kbd {
   box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.1);
 }
 
+/* Mobil Hızlı Kodlama Çubuğu Varsayılan Masaüstü Gizli */
+.mobile-quick-toolbar {
+  display: none !important;
+}
+
 /* =======================================================
    Responsive / Mobil Uyumlu Arayüz Düzenlemeleri
    ======================================================= */
@@ -2505,16 +2519,42 @@ kbd {
 }
 
 @media (max-width: 768px) {
+  html, body {
+    height: 100vh;
+    height: 100dvh;
+    height: calc(var(--vh, 1vh) * 100);
+    height: -webkit-fill-available;
+    overflow: hidden !important;
+  }
+
   /* Genel Kapsayıcı ve Başlık Ayarları */
   .app-container {
-    padding: 8px 10px !important;
-    height: 100vh;
+    padding: 4px 6px !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    height: calc(var(--vh, 1vh) * 100) !important;
+    height: -webkit-fill-available !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .app-footer-custom {
+    display: block !important;
+    text-align: center !important;
+    padding: 3px 0 !important;
+    padding-bottom: max(3px, env(safe-area-inset-bottom)) !important;
+    font-size: 9.5px !important;
+    flex-shrink: 0 !important;
+    margin-top: 2px !important;
   }
   
   .app-header {
-    margin-bottom: 8px !important;
-    padding: 4px 0 !important;
+    margin-bottom: 4px !important;
+    padding: 1px 0 !important;
     text-align: center;
+    flex-shrink: 0 !important;
   }
   
   .header-logo {
@@ -2561,13 +2601,18 @@ kbd {
     max-width: 300px !important;
     z-index: 1000 !important;
     border-radius: 0 16px 16px 0 !important;
-    background: rgba(13, 16, 27, 0.98);
-    backdrop-filter: blur(20px) !important;
-    -webkit-backdrop-filter: blur(20px) !important;
-    box-shadow: 5px 0 25px rgba(0, 0, 0, 0.5) !important;
+    background: #0d101b;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: 4px 0 15px rgba(0, 0, 0, 0.3) !important;
     transform: translateX(0);
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease !important;
-    padding-bottom: 30px !important;
+    padding-bottom: 10px !important;
+  }
+
+  .control-group:last-child {
+    border-bottom: none !important;
+    padding-bottom: 12px !important;
   }
 
   [data-theme="light"] .activity-bar {
@@ -2616,20 +2661,26 @@ kbd {
   }
   
   .window-titlebar {
-    justify-content: center !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
     padding: 0 6px !important;
     height: 40px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
   }
   
-  /* Editör araç çubuğunun taşmasını önlemek için yatay kaydırma */
+  /* Editör araç çubuğunun mobil ekranlarda %100 genişliğe tam oturması */
   .editor-actions {
     width: 100% !important;
+    flex: 1 !important;
     display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
     gap: 4px !important;
-    overflow-x: auto !important;
-    scrollbar-width: none !important; /* Firefox */
-    -webkit-overflow-scrolling: touch;
+    overflow: hidden !important;
     padding: 2px 0 !important;
+    box-sizing: border-box !important;
   }
   
   .editor-actions::-webkit-scrollbar {
@@ -2637,9 +2688,20 @@ kbd {
   }
   
   .editor-actions button {
-    flex-shrink: 0 !important;
-    padding: 4px 8px !important;
+    flex: 1 1 0px !important;
+    min-width: 0 !important;
+    height: 32px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 2px !important;
     font-size: 11px !important;
+    border-radius: 6px !important;
+  }
+
+  .editor-actions button#btn-run {
+    flex: 2 1 0px !important;
+    min-width: 0 !important;
   }
   
   /* Mobil Ekranlarda Split Screen Butonunu Gizle */
@@ -2733,6 +2795,75 @@ kbd {
     grid-template-columns: 1fr !important;
     gap: 12px !important;
   }
+  
+  /* Mobil Performans Optimizasyonları (GPU & CSS Transition yükünü kaldır) */
+  .glow-orb {
+    display: none !important;
+  }
+  .ide-window {
+    box-shadow: none !important;
+  }
+  body, .panel, .ide-window, .window-titlebar, .tabs-row-container, .window-statusbar, .btn, .quick-file-btn, .tab, .activity-bar, .activity-btn, .sidebar-section, .console-box, .console-header, .console-output, .code-execution-viewer, select, input, textarea {
+    transition: none !important;
+  }
+
+  /* Mobil Hızlı Kodlama ve Sembol Çubuğu */
+  .mobile-quick-toolbar {
+    display: flex !important;
+    gap: 6px !important;
+    padding: 6px 10px !important;
+    background: #090a0f !important;
+    border-top: 1px solid var(--border-color) !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x !important;
+    z-index: 10 !important;
+    flex-shrink: 0 !important;
+  }
+  .mobile-quick-toolbar::-webkit-scrollbar {
+    display: none !important;
+  }
+  .quick-symbol-btn {
+    flex-shrink: 0 !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-main) !important;
+    font-family: var(--font-mono) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    padding: 6px 12px !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    touch-action: pan-x !important;
+  }
+  .quick-symbol-btn:active {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    transform: scale(0.95);
+  }
+  [data-theme="light"] .mobile-quick-toolbar {
+    background: #f3f4f6 !important;
+    border-top-color: rgba(0, 0, 0, 0.1) !important;
+  }
+  [data-theme="light"] .quick-symbol-btn {
+    background: #ffffff !important;
+    color: #1f2937 !important;
+    border-color: rgba(0, 0, 0, 0.12) !important;
+  }
+  .window-statusbar {
+    flex-shrink: 0 !important;
+    height: auto !important;
+    min-height: 20px !important;
+    padding: 2px 8px !important;
+    font-size: 10px !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    white-space: nowrap !important;
+  }
 }
 
 @media (max-width: 480px) {
@@ -2754,15 +2885,26 @@ kbd {
     padding: 8px 12px !important;
     font-size: 12px !important;
   }
+
+  .quick-symbol-btn {
+    padding: 4px 8px !important;
+    font-size: 12px !important;
+    height: 28px !important;
+  }
   
-  /* Statusbar'ı daha kompakt yap */
+  /* iPhone / Küçük Mobil Ekran Statusbar Optimizasyonları */
   .window-statusbar {
-    padding: 0 8px !important;
-    height: 24px !important;
+    padding: 2px 6px !important;
+    padding-bottom: max(3px, env(safe-area-inset-bottom)) !important;
+    font-size: 9.5px !important;
   }
   
   .status-left, .status-right {
-    gap: 6px !important;
+    gap: 4px !important;
+  }
+
+  #status-selection, .status-right .separator {
+    display: none !important; /* iPhone ekranlarında taşmayı önlemek için seçilen karakter bilgisini gizle */
   }
 }
 
